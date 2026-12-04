@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-02",
+  "main": "src/index.ts",
+  // Node.js compatibility is on by default for compatibility dates from
+  // 2026-08-04, so no "nodejs_compat" flag is needed here.
+  //
+  // The convention is to set this to the day the step was created
+  // (2026-12-04 here), but the local runtime that `wrangler dev` and the
+  // tests run on is the workerd build pinned in package.json, and it rejects
+  // a date newer than its own release (1.20261129.1). So this is the newest
+  // date the installed toolchain accepts. Bump it, and `wrangler`, together.
+  "compatibility_date": "2026-11-29",
+  // Gives the Worker a public URL at
+  // https://learn-mcp-step-02.<your-subdomain>.workers.dev
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+
+  "vars": {
+    // Registers the deliberately badly designed `do_note_stuff` tool from
+    // src/tools/do-note-stuff.ts, for the before/after comparison in
+    // TOOL-DESIGN-COMPARISON.md. Keep it "false" in anything you deploy for
+    // real: a vague tool with no annotations competes with the good ones for
+    // the model's attention, and can delete a note with no confirmation.
+    "ENABLE_BAD_TOOL": "false"
+  },
+
+  // Where the notes live. Every copy of the Worker reads the same namespace,
+  // which is the whole reason the notes are not kept in memory.
+  //
+  // Created with (see NOTES.md):
+  //   npx wrangler kv namespace create NOTES
+  //   npx wrangler kv namespace create NOTES --preview
+  //
+  // `id` is the namespace `wrangler deploy` uses; `preview_id` is a separate,
+  // throwaway namespace used by `wrangler dev` and the tests, so local
+  // experiments never touch deployed data.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "3c6597392a614671a2d5f075b75c35a2",
+      "preview_id": "29886146283047f9b1219181eea92df9"
+    }
+  ]
+}

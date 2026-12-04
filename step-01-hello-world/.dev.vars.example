@@ -1,0 +1,5 @@
+# Local secrets for `wrangler dev` go here, as KEY=value lines.
+#
+# Step 01 needs no secrets: the server has no auth and calls no upstream API.
+# Copy this file to .dev.vars when a later step adds one. Never commit
+# .dev.vars itself — the repo's .gitignore keeps it out.

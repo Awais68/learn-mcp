@@ -1,0 +1,7 @@
+# Local secrets for `wrangler dev` go here, as KEY=value lines.
+#
+# Step 02 needs no secrets: the server still has no auth, and Workers KV is
+# reached through the NOTES binding in wrangler.jsonc rather than a
+# connection string. Copy this file to .dev.vars when a later step adds one
+# (step 04's auth is the first). Never commit .dev.vars itself — the repo's
+# .gitignore keeps it out.

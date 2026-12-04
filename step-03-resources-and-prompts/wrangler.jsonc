@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // Node.js compatibility is on by default for compatibility dates from
+  // 2026-08-04, so no "nodejs_compat" flag is needed here.
+  //
+  // The convention is to set this to the day the step was created
+  // (2026-12-04 here), but the local runtime that `wrangler dev` and the
+  // tests run on is the workerd build pinned in package.json, and it rejects
+  // a date newer than its own release (1.20261129.1). So this is the newest
+  // date the installed toolchain accepts. Bump it, and `wrangler`, together.
+  "compatibility_date": "2026-11-29",
+  // Gives the Worker a public URL at
+  // https://learn-mcp-step-03.<your-subdomain>.workers.dev
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+
+  // Where the notes live: step 03 has its own namespace, separate from step
+  // 02's, because `delete_note` here would otherwise destroy data on a step
+  // that is graded on its own.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "dceef43d16eb4c76b1487a1f42c9c340",
+      "preview_id": "39433c5df55d4e948f9e935ef3ddd20b"
+    }
+  ]
+}
