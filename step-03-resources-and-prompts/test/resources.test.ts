@@ -7,16 +7,17 @@
  * can change has no reason to listen, however correctly we publish the
  * notification.
  *
- * What is *not* tested here, and why, is worth knowing: the notification
- * itself has no wire path in the installed SDK (see the capabilities test
- * below and the long comment at the bottom of `src/index.ts`). Asserting it
- * with a spy would prove only that our own code calls our own function, which
- * is why there is no such test.
+ * The notification is tested over the wire, not with a spy: a write puts a
+ * `notifications/resources/list_changed` frame on its own SSE response, ahead
+ * of the tool result, and that is what the last describe block reads. The
+ * other delivery path, `subscriptions/listen`, is not served by the installed
+ * SDK at all — see the comment at the bottom of `src/index.ts`.
  */
 
+import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { call, callTool, clearNotes, send } from "./mcp.ts";
+import { call, callTool, clearNotes, rpc, send } from "./mcp.ts";
 
 beforeEach(clearNotes);
 
@@ -128,6 +129,26 @@ describe("resources/read", () => {
     expect(message.result).toBeUndefined();
     expect(message.error).toBeDefined();
   });
+
+  it("rejects the raw, unencoded URI before the server ever sees the id", async () => {
+    const note = await createNote();
+
+    // What a person would type by hand, with the id's colon left alone. It is
+    // not a parseable URI, and the SDK stops it at the door: the read callback
+    // in src/resources.ts never runs, so nothing in this server can make this
+    // form work. The encoded form below is the only one we publish.
+    const message = await send("resources/read", { uri: `note://${note.id}` });
+
+    expect(message.result).toBeUndefined();
+    expect(message.error.code).toBe(-32602);
+    expect(message.error.data.reason).toBe("invalid_uri");
+
+    // The same note, at the URI the server actually publishes, reads fine.
+    const ok = await call("resources/read", {
+      uri: `note://${encodeURIComponent(note.id)}`,
+    });
+    expect(ok.contents[0].text).toContain("price list by Friday");
+  });
 });
 
 describe("completion/complete", () => {
@@ -142,5 +163,55 @@ describe("completion/complete", () => {
 
     expect(result.completion.values).toHaveLength(1);
     expect(decodeURIComponent(result.completion.values[0])).toBe(karachi.id);
+  });
+});
+
+describe("notifications/resources/list_changed", () => {
+  /** The SSE frames of one `tools/call`, in the order they arrived. */
+  async function framesOfToolCall(name: string, args: Record<string, unknown>) {
+    const response = await SELF.fetch(rpc("tools/call", { name, arguments: args }));
+
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+
+    return (await response.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => JSON.parse(line.slice("data:".length).trim()));
+  }
+
+  it("arrives before the result when a note is created", async () => {
+    const frames = await framesOfToolCall("create_note", {
+      account: "Karachi Foods",
+      kind: "call",
+      body: "Called Ali about the price list.",
+    });
+
+    // The notification first, the result second. A client that reads only the
+    // result would still work; one that watches the stream learns its
+    // resource list is stale before it even sees the tool's answer.
+    expect(frames[0].method).toBe("notifications/resources/list_changed");
+    expect(frames.at(-1).result.structuredContent.note.account).toBe("Karachi Foods");
+  });
+
+  it("arrives when a note is deleted", async () => {
+    const note = await createNote();
+
+    const frames = await framesOfToolCall("delete_note", { id: note.id, confirm: true });
+
+    expect(frames[0].method).toBe("notifications/resources/list_changed");
+    expect(frames.at(-1).result.structuredContent.deletedId).toBe(note.id);
+  });
+
+  it("does not fire when a write fails", async () => {
+    const frames = await framesOfToolCall("delete_note", {
+      id: "karachi-foods:00000000-0000-0000-0000-000000000000",
+      confirm: true,
+    });
+
+    // Nothing changed, so nothing is announced: the only frame is the error
+    // result. A notification here would send every client re-listing for no
+    // reason.
+    expect(frames).toHaveLength(1);
+    expect(frames[0].result.isError).toBe(true);
   });
 });

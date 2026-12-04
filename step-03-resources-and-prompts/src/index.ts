@@ -207,6 +207,28 @@ const deleteNoteOutput = z.object({
   account: z.string().describe("The account the deleted note was about."),
 });
 
+/**
+ * Tells clients the `note://` resource list has changed, two ways.
+ *
+ * `ctx.mcpReq.notify` writes the notification onto *this request's* own SSE
+ * response, ahead of the tool result, so the client that made the write hears
+ * about it immediately. That works today: the transport refuses any client
+ * that will not accept `text/event-stream` (406), so there is always a stream
+ * to write to.
+ *
+ * `onNotesChanged` publishes onto the handler's event bus instead, which is
+ * what would reach a *different* client holding a `subscriptions/listen`
+ * stream. See the comment at the bottom of this file for why that one reaches
+ * nobody yet.
+ */
+async function announceNoteListChanged(
+  ctx: { mcpReq: { notify: (notification: { method: string }) => Promise<void> } },
+  onNotesChanged: () => void,
+): Promise<void> {
+  await ctx.mcpReq.notify({ method: "notifications/resources/list_changed" });
+  onNotesChanged();
+}
+
 /** A recoverable tool failure: a result the model can read and act on. */
 function toolError(text: string) {
   return {
@@ -388,7 +410,7 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ account, kind, body, followUpOn }) => {
+    async ({ account, kind, body, followUpOn }, ctx) => {
       // The schema can require ten characters; only a real calendar check
       // rejects 2026-02-31, so it happens here, as a recoverable result.
       if (followUpOn !== undefined && !isValidIsoDate(followUpOn)) {
@@ -403,7 +425,7 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
 
       // A new note is a new `note://` resource, so the list a host showed a
       // moment ago is out of date.
-      onNotesChanged();
+      await announceNoteListChanged(ctx, onNotesChanged);
 
       return {
         content: [
@@ -445,7 +467,7 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ id }) => {
+    async ({ id }, ctx) => {
       if (!isValidNoteId(id)) {
         return toolError(
           `"${id}" is not a note id this server issues, so nothing was ` +
@@ -463,7 +485,7 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
       }
 
       // One fewer resource to list.
-      onNotesChanged();
+      await announceNoteListChanged(ctx, onNotesChanged);
 
       return {
         content: [
@@ -506,32 +528,35 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
 /**
  * Built once, at module scope; `createServer` runs per request.
  *
- * The notification is wired through a thunk, which looks circular but is not:
- * the arrow functions below run per request, long after `handler` has been
- * initialised.
+ * The bus notification is wired through a thunk, which looks circular but is
+ * not: the arrow functions below run per request, long after `handler` has
+ * been initialised.
  *
- * What the notification actually reaches is worth being honest about, because
- * the answer today is "nobody", for two separate reasons.
+ * There are two ways to tell a client the resource list changed, and they
+ * reach different people:
  *
- * 1. **The wire method is not served by the installed SDK.**
- *    `resourcesChanged()` publishes onto this handler's event bus, and the
- *    only subscribers would be clients holding an open `subscriptions/listen`
- *    stream. The MCP SDK in this step's package.json (`@modelcontextprotocol/
- *    server` 2.4.0, through `agents` 0.34.1) answers `subscriptions/listen`
- *    with "Method not found" and negotiates protocol revision 2025-11-25, so
- *    there is no stream to publish onto. Publishing anyway is a no-op, not an
- *    error, and the code is already right for the day the dependency catches
- *    up — which is why the call stays here.
- * 2. **Even once it is served, the bus is per-isolate.** It lives in memory
- *    in one Worker instance, and a Worker runs in many. A client streaming
- *    from one isolate would not hear a write served by another — the same
- *    reason `src/notes.ts` keeps notes in KV and not in a module variable.
+ * 1. **On the caller's own response stream**, which is what
+ *    `announceNoteListChanged` does with `ctx.mcpReq.notify`. This works
+ *    today: the client that called `create_note` reads the notification frame
+ *    off the same SSE response, just before the tool result. A test asserts
+ *    that ordering.
+ * 2. **On a separate `subscriptions/listen` stream**, which is what
+ *    `handler.notify.resourcesChanged()` publishes onto, and which is how a
+ *    *different* client — a second tab, another rep's session — would hear
+ *    about a write it did not make. That one reaches nobody yet, for two
+ *    reasons worth knowing:
  *
- * Both are fine for a notes server: `resources.listChanged: true` tells a
- * client the list is not frozen, and clients re-list anyway. Nothing breaks
- * if a host's picker is a minute stale. A server where fan-out must actually
- * work needs a channel outside the isolate, which is what step 11's Durable
- * Objects and step 15's Events are for.
+ *    - The installed SDK does not serve the method. `@modelcontextprotocol/
+ *      server` 2.4.0, through `agents` 0.34.1, negotiates protocol revision
+ *      2025-11-25 and answers `subscriptions/listen` with "Method not found".
+ *      Publishing anyway is a harmless no-op, and the code is already right
+ *      for the day the dependency catches up, which is why it stays.
+ *    - Even once served, the bus is per-isolate: it lives in memory in one
+ *      Worker instance, and a Worker runs in many. A client streaming from
+ *      one isolate would not hear a write served by another — the same reason
+ *      `src/notes.ts` keeps notes in KV and not in a module variable. Fan-out
+ *      that must actually work needs a channel outside the isolate, which is
+ *      what step 11's Durable Objects and step 15's Events are for.
  */
 const handler = createMcpHandler(() =>
   createServer(env, () => handler.notify.resourcesChanged()),

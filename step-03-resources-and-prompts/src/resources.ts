@@ -65,17 +65,20 @@ export function noteUri(id: string): string {
  * The note id from a filled-in `note://{id}` URI.
  *
  * The SDK's template matcher does not decode what it captures, so this does.
- * It tolerates the raw, unencoded form too: a person typing a URI by hand
- * writes the colon, not `%3A`, and decoding a string with no escapes is a
- * no-op.
+ *
+ * It cannot rescue the raw, unencoded form: a client that sends
+ * `note://karachi-foods:<uuid>` never reaches this function, because the SDK
+ * parses the URI first and answers `-32602` with
+ * `data.reason: "invalid_uri"` (a test pins that). Only the encoded form,
+ * which is the only form we publish, gets here.
  */
 function noteIdFromUri(idVariable: string | string[]): string {
   const raw = Array.isArray(idVariable) ? (idVariable[0] ?? "") : idVariable;
   try {
     return decodeURIComponent(raw);
   } catch {
-    // A stray "%" makes decoding throw. Hand back the original so the caller
-    // rejects it as a malformed id rather than failing with a decode error.
+    // A stray "%" would make decoding throw. Hand back the original so the
+    // caller rejects it as a malformed id rather than failing on a decode.
     return raw;
   }
 }
