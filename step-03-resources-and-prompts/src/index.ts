@@ -75,6 +75,7 @@ import {
   noteResourceTemplate,
   readNoteResource,
 } from "./resources.ts";
+import { summarizeNotesArgs, summarizeNotesMessages } from "./prompts.ts";
 
 /**
  * Field schemas, defined once and shared.
@@ -520,6 +521,28 @@ function createServer(env: Env, onNotesChanged: () => void): McpServer {
       mimeType: "text/plain",
     },
     (uri, variables) => readNoteResource(env.NOTES, uri, variables.id ?? ""),
+  );
+
+  /* ---------------------------------------------------------- prompts */
+
+  // The third primitive, and the one with the smallest surface: a single
+  // template the *user* picks, not the model. Registering it flips the
+  // `prompts.listChanged` capability bit.
+  //
+  // The arguments are `account` and `kind`, where the bootcamp README asks
+  // for a `tag`. This server's notes have no tags — see the long note at the
+  // top of `src/prompts.ts`, and the deviation recorded in NOTES.md.
+  server.registerPrompt(
+    "summarize_notes",
+    {
+      title: "Summarize my notes",
+      description:
+        "Summarises recent account notes, with the outstanding follow-ups " +
+        "pulled out. Pick an account to narrow it, or run it bare for every " +
+        "account.",
+      argsSchema: summarizeNotesArgs(env.NOTES),
+    },
+    ({ account, kind }) => summarizeNotesMessages({ account, kind }),
   );
 
   return server;
