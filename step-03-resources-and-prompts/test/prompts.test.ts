@@ -113,6 +113,23 @@ describe("prompts/get", () => {
     expect(text).toContain('list_notes with account: "Karachi Foods" and kind: "call"');
   });
 
+  it("tells the model to exhaust nextCursor and not to trust an empty page", async () => {
+    // The pagination quirk this guards: `kind` is filtered in the Worker
+    // after KV returns the page (src/notes.ts, listNotes), so a page can be
+    // empty and still carry a nextCursor. A model that stopped at the first
+    // empty page would report "no notes" for an account that has them, which
+    // is the one way this prompt can produce a confidently wrong answer.
+    const result = await call("prompts/get", { name: "summarize_notes" });
+    const text = messageText(result);
+
+    // Follow the cursor until it is gone...
+    expect(text).toContain("cursor set to the nextCursor");
+    expect(text).toContain("until a reply comes back with no nextCursor");
+    // ...and never read an empty page as the end, or as "no notes".
+    expect(text).toContain("never treat an empty page as the end");
+    expect(text).toContain("conclude from one that there are no notes");
+  });
+
   it("points the model at the resources as well as the tools", async () => {
     const result = await call("prompts/get", { name: "summarize_notes" });
     const text = messageText(result);

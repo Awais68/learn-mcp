@@ -1,0 +1,14 @@
+# Local secrets for `wrangler dev` go here, as KEY=value lines.
+# Copy this file to .dev.vars and fill in your own values. Never commit
+# .dev.vars itself — the repo's .gitignore keeps it out.
+
+# Signs sessions and the tokens this server issues. Generate your own:
+#   openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-me-with-a-random-32-byte-secret
+
+# This Worker's own public origin, with no trailing slash. Better Auth builds
+# its issuer, redirect and discovery URLs from it, so a wrong value breaks
+# sign-in in a way that looks like a client bug.
+#   local:      http://localhost:8787
+#   deployed:   https://learn-mcp-step-04.<your-subdomain>.workers.dev
+BETTER_AUTH_URL=http://localhost:8787

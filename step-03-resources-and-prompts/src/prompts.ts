@@ -163,8 +163,15 @@ export function summarizeNotesMessages(args: {
           type: "text",
           text:
             `Summarise my recent sales notes for ${scope}.${kindClause}\n\n` +
-            `Start by calling ${listCall} to see what is there, following the ` +
-            `cursor if there is more than one page. Call get_note for any ` +
+            `Start by calling ${listCall} to see what is there. Keep calling ` +
+            `list_notes with cursor set to the nextCursor you were given, ` +
+            `until a reply comes back with no nextCursor — that is the only ` +
+            `signal that you have seen everything. A page can come back with ` +
+            `no notes at all and still carry a nextCursor, because the kind ` +
+            `filter is applied after the page is read, so never treat an ` +
+            `empty page as the end of the notes or conclude from one that ` +
+            `there are no notes.\n\n` +
+            `Call get_note for any ` +
             `note whose preview is not enough, or read it at its note://{id} ` +
             `resource — both return the same text, so pick whichever your ` +
             `client shows best, and cite the note id for anything you claim.\n\n` +
@@ -174,8 +181,9 @@ export function summarizeNotesMessages(args: {
             `This is the part I act on, so do not leave one out.\n` +
             `3. Anything that looks stalled — an account with no recent ` +
             `contact, or a follow-up date that has passed.\n\n` +
-            `If there are no notes in scope, say so plainly instead of ` +
-            `guessing. Do not invent notes, accounts or dates.`,
+            `If every page has been followed and there are no notes in ` +
+            `scope, say so plainly instead of guessing. Do not invent ` +
+            `notes, accounts or dates.`,
         },
       },
     ],

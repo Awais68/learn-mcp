@@ -17,3 +17,6 @@ coverage/
 
 # OS and editor clutter
 .DS_Store
+
+# Graphify knowledge-graph output
+graphify-out/
