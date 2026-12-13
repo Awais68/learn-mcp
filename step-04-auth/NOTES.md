@@ -1,8 +1,8 @@
 # Step 04 notes — Authorization with Better Auth and D1
 
-**Live server:** _(fill in after deploy: `https://learn-mcp-step-04.<my-subdomain>.workers.dev/mcp`)_
+**Live `/mcp` URL:** TODO
 
-**Project defence video:** _(fill in — step 04 is a milestone, so this is required)_
+**Project defence video link:** TODO
 
 Worker: `learn-mcp-step-04`. Bindings: KV `NOTES` (its own namespace, not
 step 03's) and D1 `AUTH_DB` (`learn-mcp-step-04-auth`). Secrets:
@@ -26,10 +26,12 @@ every note lives under the caller's own company and user id.
 | Better Auth's D1 schema | `migrations/0001_better_auth.sql` |
 
 New dependencies, all pinned at `1.7.29`: `better-auth`, `@better-auth/core`,
-`@better-auth/mcp`, `@better-auth/oauth-provider`. The MCP SDK stays at
-`2.4.0` and `agents` at `0.34.1`, the same versions as step 03.
+`@better-auth/cimd`, `@better-auth/mcp`, `@better-auth/oauth-provider`. The MCP
+SDK stays at `2.4.0` and `agents` at `0.34.1`, the same versions as step 03.
 
-67 tests, all through `/mcp` inside workerd.
+90 tests, all inside workerd: the `/mcp` suite, plus CIMD fetch diagnostics,
+redirect validation and a real authorization request driven with an injected
+metadata transport.
 
 ## How a request gets its identity
 
@@ -60,7 +62,8 @@ cannot be asserted by the caller, so there is nothing to spoof.
 
 ## Tenant isolation, and what proves it
 
-Notes are keyed `org:<orgId>:user:<userId>:note:<account-slug>:<uuid>`, and
+Notes are keyed `org:<orgId>:user:<userId>:note:<noteId>` where `noteId` is a
+UUID, and
 every key is built by a helper from the caller's scope. A note belonging to
 someone else is at an address this request never forms, so a guessed or
 copied note id reads as "not found" rather than as someone else's data.
@@ -92,15 +95,6 @@ creates the user's personal company, `owner` is the role I hold myself. Rather
 than fight the library, `src/roles.ts` treats `owner` as "admin and then
 some": both are in the `ADMIN_ROLES` set, and `member` is not.
 
-### The note key keeps the account slug
-
-The README writes the key as `org:<orgId>:user:<userId>:note:<noteId>`. Mine
-is `org:<orgId>:user:<userId>:note:<account-slug>:<uuid>`, because KV has no
-secondary indexes and filtering by account has to be a prefix scan. The note
-id the model sees is the composite `<account-slug>:<uuid>`, so the key is
-still `…:note:<noteId>` — the id just has two parts. Carried over from step
-02.
-
 ### The prompt's arguments are `account` and `kind`, not `tag`
 
 Carried over from step 03. This server's notes have no tags, so a `tag`
@@ -108,24 +102,36 @@ argument would offer a filter the server could not honour. `account` is what
 reps actually narrow by, and `kind` is the fixed label closest to the word
 "tag".
 
-### Dynamic Client Registration, not Client ID Metadata Documents
+### Client ID Metadata Documents, with Dynamic Client Registration as fallback
 
-The 2026-07-28 spec prefers Client ID Metadata Documents. Better Auth
-1.7.29 supports them, but only through a separate `@better-auth/cimd`
-plugin composed alongside `mcp()`, configured with
-`metadataProfile: "mcp-2026-07-28"` and an application-owned
-metadata-resource transport. That package is not a dependency of this step,
-so the server offers Dynamic Client Registration instead, which the spec
-still allows and which both Claude and ChatGPT support. CIMD is a future
-upgrade, not a thing I have ruled out.
+The 2026-07-28 spec prefers Client ID Metadata Documents. `src/auth.ts` now
+composes `cimd()` from `@better-auth/cimd` alongside `mcp()`, with
+`metadataProfile: "mcp-2026-07-28"` so the profile's extra requirements are
+enforced: a client's metadata document must carry `client_name` and
+`redirect_uris`. The plugin adds
+`client_id_metadata_document_supported: true` to the authorization-server
+metadata, which is the flag a client checks before using an HTTPS URL as its
+`client_id`.
 
-### No CORS
+`allowDynamicClientRegistration` stays on. The spec still allows DCR, and both
+Claude and ChatGPT can fall back to it, so the discovery document keeps its
+`registration_endpoint` beside the CIMD flag.
 
-`/mcp` and the discovery documents have no CORS headers and no `OPTIONS`
-handler. Claude and ChatGPT reach them server-to-server with a bearer token,
-not from a browser, and there are no cookies involved in an MCP request, so
-there is nothing for CORS to permit. I will add explicit CORS only if a
-browser-based client ever needs it.
+The CIMD transport wraps the Workers runtime's `fetch`: it forces
+`redirect: "manual"`, logs and rejects 301/302/303/307/308 responses, and
+distinguishes network failures, other non-200 statuses, invalid JSON and a
+`client_id` that does not exactly match the fetched URL. HTTP 304 is allowed.
+It never logs headers or tokens. The CIMD plugin validates the client URL
+(HTTPS, public host, no dot segments, no credentials, no fragment), validates
+the metadata schema and redirect list, and the authorize endpoint checks the
+requested callback against that list. Tests inject a stub transport so the
+flow runs without outbound network access.
+
+### CORS
+
+`/mcp` sends no CORS headers and has no `OPTIONS` handler. The endpoint is
+used by the supported clients through their connector backends, so browser
+cross-origin access is not required.
 
 ## Known risks and limits
 
@@ -169,7 +175,7 @@ npm install
 cp .dev.vars.example .dev.vars    # then fill in your own values
 npx wrangler d1 migrations apply learn-mcp-step-04-auth --local
 npm run dev                       # http://localhost:8787/mcp
-npm test                          # 67 tests in workerd
+npm test                          # 90 tests in workerd
 npm run typecheck
 ```
 
@@ -184,8 +190,19 @@ npm run deploy
 
 ## Client testing
 
-- claude.ai / Claude Desktop: _(fill in)_
-- ChatGPT (custom MCP server): _(fill in)_
+- claude.ai / Claude Desktop: TODO
+- ChatGPT (custom MCP server): TODO
 
-Screenshots go in this folder as `claude.png` and `chatgpt.png`, showing
-signing in and reading my own notes in each client.
+Screenshots: `claude.png` TODO; `chatgpt.png` TODO. Save screenshots in this
+folder after testing; do not add placeholder image files.
+
+## Troubleshooting connections
+
+1. Close the page and reconnect from the Connectors page.
+2. Disable VPN, ad-blockers and privacy extensions, or try an Incognito window.
+3. Disconnect any stale or half-finished connection, then reconnect.
+4. Wait a few minutes and retry, since network errors are often temporary.
+5. If it still fails, send support the exact error message and the service name.
+
+Connectors already connected (for example the finance connector) are not
+affected by this error.

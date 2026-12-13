@@ -13,6 +13,7 @@
     "typecheck": "wrangler types --strict-vars=false && tsc"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.29",
     "@better-auth/core": "1.7.29",
     "@better-auth/mcp": "1.7.29",
     "@better-auth/oauth-provider": "1.7.29",

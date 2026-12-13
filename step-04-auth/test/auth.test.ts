@@ -33,6 +33,23 @@ beforeAll(async () => {
   await applyD1Migrations(env.AUTH_DB, env.TEST_MIGRATIONS);
 });
 
+describe("/mcp browser headers", () => {
+  it("sends no CORS headers for trusted or untrusted Origin values", async () => {
+    for (const origin of ["https://client.example", "https://untrusted.example"]) {
+      const response = await SELF.fetch(`${ORIGIN}/mcp`, {
+        method: "POST",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      expect(response.headers.has("access-control-allow-origin")).toBe(false);
+    }
+  });
+});
+
 describe("an unauthenticated call", () => {
   it("is refused with 401 and a challenge naming where to sign in", async () => {
     const response = await sendUnauthenticated("tools/list");
@@ -135,14 +152,17 @@ describe("the discovery documents", () => {
     ).json()) as {
       issuer: string;
       registration_endpoint?: string;
+      client_id_metadata_document_supported?: boolean;
       authorization_endpoint: string;
       token_endpoint: string;
       jwks_uri: string;
     };
 
     expect(metadata.issuer).toBe(`${ORIGIN}/api/auth`);
-    // Dynamic Client Registration, because Client ID Metadata Documents need
-    // a pinned-DNS fetch this runtime cannot provide. See NOTES.md.
+    // CIMD is preferred: the `cimd()` plugin advertises the flag a client
+    // checks before sending an HTTPS URL as its `client_id`.
+    expect(metadata.client_id_metadata_document_supported).toBe(true);
+    // Dynamic Client Registration stays as the fallback the spec allows.
     expect(metadata.registration_endpoint).toBe(`${ORIGIN}/api/auth/oauth2/register`);
     expect(metadata.authorization_endpoint).toBe(`${ORIGIN}/api/auth/oauth2/authorize`);
     expect(metadata.token_endpoint).toBe(`${ORIGIN}/api/auth/oauth2/token`);

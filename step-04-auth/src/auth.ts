@@ -30,9 +30,13 @@
  */
 
 import type { GenericEndpointContext } from "@better-auth/core";
-import type { OAuthClaimExtensionInput } from "@better-auth/oauth-provider";
+import type {
+  ClientMetadataResourceFetch,
+  OAuthClaimExtensionInput,
+} from "@better-auth/oauth-provider";
 import { betterAuth } from "better-auth";
 import { jwt, organization } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
 
 /** The slice of the Worker's environment this module needs. */
@@ -58,6 +62,55 @@ export const MCP_SCOPE = "mcp";
  * `owner` as "admin and then some". The deviation is recorded in NOTES.md.
  */
 export const CREATOR_ROLE = "owner";
+
+/** Adds safe, specific diagnostics around the CIMD network boundary. */
+export function createCimdFetch(
+  transport: ClientMetadataResourceFetch,
+  log: (category: string) => void = (category) => console.error(`[CIMD] ${category}`),
+): ClientMetadataResourceFetch {
+  return async (input, init) => {
+    let response: Response;
+    try {
+      // Never follow a metadata redirect. The metadata URL is the client ID,
+      // so following it would change the document's authority unexpectedly.
+      response = await transport(input, { ...init, redirect: "manual" });
+    } catch {
+      log("network failure while fetching client metadata");
+      throw new Error("Client metadata network failure");
+    }
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      log(`client metadata fetch rejected redirect (HTTP ${response.status})`);
+      return response;
+    }
+    if (response.status === 304) return response;
+    if (response.status !== 200) {
+      log(`client metadata fetch returned non-200 status (HTTP ${response.status})`);
+      return response;
+    }
+
+    let document: unknown;
+    try {
+      document = JSON.parse(await response.clone().text()) as unknown;
+    } catch {
+      log("client metadata response contains invalid JSON");
+      return response;
+    }
+
+    const requestedUrl = input instanceof Request
+      ? input.url
+      : input instanceof URL
+        ? input.toString()
+        : input;
+    const clientId = typeof document === "object" && document !== null && "client_id" in document
+      ? (document as { client_id?: unknown }).client_id
+      : undefined;
+    if (clientId !== requestedUrl) {
+      log("client metadata client_id does not exactly match the fetched URL");
+    }
+    return response;
+  };
+}
 
 /** Better Auth's model names, so a typo is a compile error in one place. */
 const MEMBER_MODEL = "member";
@@ -282,6 +335,13 @@ export function authOptions(options: {
   database: unknown;
   baseURL: string;
   secret: string;
+  /**
+   * The transport CIMD uses to fetch a client's metadata document. Production
+   * passes the Workers runtime's `fetch` (see `createAuth`); tests inject a
+   * stub so the whole authorization request can be driven without the network.
+   * The CIMD plugin chooses the URL; this only moves the bytes.
+   */
+  fetchClientMetadataResource?: ClientMetadataResourceFetch;
 }) {
   // Everything public this server says about itself — the issuer, the
   // authorize, token and JWKS URLs, the `resource` in the protected-resource
@@ -295,6 +355,9 @@ export function authOptions(options: {
   // client bug.
   const baseURL = normalizeBaseUrl(options.baseURL);
   const resource = `${baseURL}/mcp`;
+  const fetchClientMetadataResource = createCimdFetch(
+    options.fetchClientMetadataResource ?? fetch,
+  );
 
   return {
     // Better Auth accepts a D1 binding directly: it recognises the
@@ -336,16 +399,13 @@ export function authOptions(options: {
         resource,
         scopes: [MCP_SCOPE],
         // Claude and ChatGPT both register themselves when a user first
-        // connects. The 2026-07-28 spec prefers Client ID Metadata
-        // Documents, and Better Auth 1.7.29 supports them — but, as `mcp()`'s
-        // own documentation says, only through a separate `@better-auth/cimd`
-        // plugin composed alongside this one, configured with
-        // `metadataProfile: "mcp-2026-07-28"` and an application-owned
-        // metadata-resource transport. That package is not a dependency of
-        // this step, so the server offers Dynamic Client Registration, which
-        // the spec still allows and both clients support. Recorded in
-        // NOTES.md.
+        // connects. Client ID Metadata Documents are the 2026-07-28 spec's
+        // preferred registration (the `cimd()` plugin below), and Dynamic
+        // Client Registration stays on as the fallback the spec still allows
+        // for clients that have not moved to CIMD. Both are advertised in the
+        // authorization-server metadata, so a client picks its preferred one.
         allowDynamicClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
         // ...and without making the client prove who it is first. MCP's
         // registration step happens before anybody has signed in, so there is
         // no credential to present: Better Auth refuses registration outright
@@ -380,6 +440,18 @@ export function authOptions(options: {
             },
           },
         ],
+      }),
+
+      // Client ID Metadata Documents: the client's `client_id` is an HTTPS URL
+      // to its own metadata, which this server fetches and validates on the
+      // connection. `mcp-2026-07-28` pins the requirements MCP's spec adds to
+      // CIMD draft-00 — `client_name` and `redirect_uris` are required — and
+      // the plugin advertises `client_id_metadata_document_supported: true` in
+      // the authorization-server metadata. The diagnostic wrapper uses the
+      // runtime's fetch and never follows redirects.
+      cimd({
+        fetchClientMetadataResource,
+        metadataProfile: "mcp-2026-07-28",
       }),
     ],
 

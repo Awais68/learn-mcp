@@ -19,6 +19,7 @@
  */
 
 import { env, SELF } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
 
 /** The origin the tests pretend to be. Must match `BETTER_AUTH_URL`. */
 export const ORIGIN = "https://example.com";
@@ -251,3 +252,47 @@ export async function moveToNewCompany(userId: string): Promise<string> {
 
   return organizationId;
 }
+
+describe("OAuth redirect URI validation", () => {
+  it("rejects a redirect URI that was not registered and never redirects to it", async () => {
+    const connection = await connect({
+      email: "redirect-check@client.example",
+      password: "correct-horse-battery",
+      name: "Redirect Check",
+    });
+    const { challenge } = await pkce();
+    const attackerUri = "https://attacker.example/steal";
+    const query = new URLSearchParams({
+      response_type: "code",
+      client_id: connection.clientId,
+      redirect_uri: attackerUri,
+      scope: "mcp",
+      state: crypto.randomUUID(),
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      resource: RESOURCE,
+    });
+    const response = await SELF.fetch(`${ORIGIN}/api/auth/oauth2/authorize?${query}`, {
+      headers: { cookie: connection.cookie },
+      redirect: "manual",
+    });
+
+    // Better Auth returns its own error page as a 302; it must never use the
+    // unregistered callback as Location.
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location") ?? "").toContain("/error?");
+    expect(response.headers.get("location") ?? "").not.toContain("attacker.example");
+    expect(response.headers.get("location") ?? "").toContain("invalid_redirect");
+  });
+
+  it("continues the authorization flow for the registered redirect URI", async () => {
+    const connection = await connect({
+      email: "redirect-valid@client.example",
+      password: "correct-horse-battery",
+      name: "Redirect Valid",
+    });
+    // connect() completes authorization using the registered callback and
+    // proves the successful response contains a code at that exact URI.
+    expect(connection.accessToken).toBeTruthy();
+  });
+});

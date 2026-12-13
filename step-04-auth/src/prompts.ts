@@ -21,7 +21,7 @@
  *
  * So the argument is `account`, which is the thing reps actually narrow by
  * and the thing the KV key is built from — from step 04,
- * `org:<orgId>:user:<userId>:note:<account-slug>:<uuid>` — and `kind` is
+ * `org:<orgId>:user:<userId>:note:<uuid>` — and account/kind are
  * offered as a second optional argument because `list_notes` genuinely
  * filters on it. The completion below reads only the caller's own slice of
  * that keyspace, so one rep's customer list is never suggested to another. `account` is the closest match to the README's

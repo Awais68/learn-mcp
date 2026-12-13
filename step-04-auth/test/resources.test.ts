@@ -88,9 +88,9 @@ describe("resources/list", () => {
     for (const resource of result.resources) {
       expect(resource.uri.startsWith("note://")).toBe(true);
       expect(resource.mimeType).toBe("text/plain");
-      // A URI we publish must be parseable: the id's colon has to be encoded.
+      // A URI we publish must be parseable.
       expect(() => new URL(resource.uri)).not.toThrow();
-      expect(resource.uri).toContain("%3A");
+      expect(resource.uri).toMatch(/^note:\/\/[0-9a-f-]{36}$/i);
     }
   });
 });
@@ -132,18 +132,13 @@ describe("resources/read", () => {
     expect(message.error).toBeDefined();
   });
 
-  it("rejects the raw, unencoded URI before the server ever sees the id", async () => {
+  it("reads a UUID resource URI directly", async () => {
     const note = await createNote();
 
-    // What a person would type by hand, with the id's colon left alone. It is
-    // not a parseable URI, and the SDK stops it at the door: the read callback
-    // in src/resources.ts never runs, so nothing in this server can make this
-    // form work. The encoded form below is the only one we publish.
+    // UUIDs need no URI encoding, and the encoding helper still round-trips.
     const message = await send("resources/read", { uri: `note://${note.id}` });
 
-    expect(message.result).toBeUndefined();
-    expect(message.error.code).toBe(-32602);
-    expect(message.error.data.reason).toBe("invalid_uri");
+    expect(message.result.contents[0].text).toContain("price list by Friday");
 
     // The same note, at the URI the server actually publishes, reads fine.
     const ok = await call("resources/read", {
@@ -160,7 +155,7 @@ describe("completion/complete", () => {
 
     const result = await call("completion/complete", {
       ref: { type: "ref/resource", uri: "note://{id}" },
-      argument: { name: "id", value: "karachi" },
+      argument: { name: "id", value: karachi.id.slice(0, 8) },
     });
 
     expect(result.completion.values).toHaveLength(1);
@@ -206,7 +201,7 @@ describe("notifications/resources/list_changed", () => {
 
   it("does not fire when a write fails", async () => {
     const frames = await framesOfToolCall("delete_note", {
-      id: "karachi-foods:00000000-0000-0000-0000-000000000000",
+      id: "00000000-0000-0000-0000-000000000000",
       confirm: true,
     });
 

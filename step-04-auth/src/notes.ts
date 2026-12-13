@@ -34,13 +34,12 @@
  *
  * ## The key scheme, and why the caller is in front of it
  *
- *     org:<orgId>:user:<userId>:note:<account-slug>:<uuid>
+ *     org:<orgId>:user:<userId>:note:<noteId>
  *
  * KV has exactly one way to find many keys at once: scan by key *prefix*.
  * There are no secondary indexes. So anything we want to filter by
- * efficiently has to be part of the key, and `list_notes({ account })`
- * becomes a prefix scan over `…:note:<account-slug>:` instead of a read of
- * every note in the store.
+ * efficiently has to be in KV metadata. `list_notes({ account })` scans the
+ * caller's notes and filters the account metadata returned inline by KV.
  *
  * Step 04 puts the **company and the owner in front of all of it**, and that
  * is the whole isolation story in this step. There is no "fetch the note,
@@ -57,10 +56,8 @@
  * same tree, and step 11 names Durable Objects the same way. One shape, used
  * everywhere, built by the helpers below and never by hand.
  *
- * Note **ids stay what they always were** — `<account-slug>:<uuid>`. The
- * owner is in the key, not in the id, so an id never discloses who wrote the
- * note or which company it belongs to, and the ids in step 03's replies still
- * look the same to a model.
+ * Note ids are UUIDs. The owner is in the key, not in the id, so an id never
+ * discloses who wrote the note or which company it belongs to.
  *
  * `kind` could not also go in the key (a key has one order), so it is kept in
  * each key's **metadata**, which KV returns inline with the key list. That
@@ -160,36 +157,21 @@ export function scopePrefix(scope: NoteScope): string {
 }
 
 /**
- * Turns an account name into the key-safe slug used in the key.
- *
- * Two names that differ only in case, spacing or punctuation ("Karachi
- * Foods", "karachi  foods.") must land on the same prefix, or filtering by
- * account would silently miss notes.
- */
-export function accountSlug(account: string): string {
-  const slug = account
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64);
-
-  // An account of only punctuation would slug to "" and break the key shape.
-  return slug === "" ? "unnamed" : slug;
-}
-
-/**
- * The shape of an id this server issues: `<account-slug>:<uuid>`.
+ * The shape of an id this server issues: a UUID.
  *
  * Checked before the id is ever concatenated into a KV key. An id arrives as
  * model-supplied text, and text that is pasted into a key without a shape
  * check is how one caller reads or deletes a key it was never given. Here the
  * blast radius is small, but the habit is the point (step 16 revisits it).
  */
-const ID_PATTERN = /^[a-z0-9-]{1,64}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isValidNoteId(id: string): boolean {
   return ID_PATTERN.test(id);
+}
+
+function accountKey(account: string): string {
+  return account.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
 }
 
 /** The id a model passes around, derived from the KV key. */
@@ -262,7 +244,7 @@ export async function createNote(
   input: { account: string; kind: NoteKind; body: string; followUpOn?: string | undefined },
 ): Promise<Note> {
   const note: Note = {
-    id: `${accountSlug(input.account)}:${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     account: input.account,
     kind: input.kind,
     body: input.body,
@@ -348,7 +330,7 @@ export async function listNotes(
   const prefix =
     options.account === undefined
       ? base
-      : `${base}${accountSlug(options.account)}:`;
+      : base;
 
   const page = await kv.list<NoteMetadata>({
     prefix,
@@ -361,6 +343,7 @@ export async function listNotes(
     const metadata = key.metadata;
     // A key with no metadata predates this format; skip it rather than guess.
     if (metadata === undefined) continue;
+    if (options.account !== undefined && accountKey(metadata.account) !== accountKey(options.account)) continue;
     if (options.kind !== undefined && metadata.kind !== options.kind) continue;
 
     notes.push({

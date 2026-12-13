@@ -8,10 +8,11 @@
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { env } from "cloudflare:test";
 
 // `call` rather than a bare `SELF.fetch`: from step 04 `/mcp` answers 401
 // without a bearer token, and `call` attaches the default signed-in user's.
-import { call, callTool, clearNotes } from "./mcp.ts";
+import { call, callTool, clearNotes, defaultUser } from "./mcp.ts";
 
 beforeEach(clearNotes);
 
@@ -51,6 +52,20 @@ describe("tools/list", () => {
 });
 
 describe("create_note", () => {
+  it("stores a UUID at the exact company and user key shape", async () => {
+    const user = await defaultUser();
+    const result = await callTool("create_note", {
+      account: "Key Shape Co", kind: "call", body: "Check the stored key.",
+    });
+    const noteId = result.structuredContent.note.id as string;
+    const listed = await env.NOTES.list({ prefix: `org:${user.orgId}:user:${user.userId}:note:` });
+
+    expect(listed.keys.map((key) => key.name)).toContain(
+      `org:${user.orgId}:user:${user.userId}:note:${noteId}`,
+    );
+    expect(noteId).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+
   it("stores a note and returns both a summary and structured content", async () => {
     const result = await callTool("create_note", {
       account: "Karachi Foods",
@@ -67,8 +82,8 @@ describe("create_note", () => {
     expect(note.account).toBe("Karachi Foods");
     expect(note.kind).toBe("call");
     expect(note.followUpOn).toBe("2026-12-11");
-    // The id is issued by the server and carries the account slug.
-    expect(note.id).toMatch(/^karachi-foods:[0-9a-f-]{36}$/);
+    // The id is a UUID; account names stay in metadata and note content.
+    expect(note.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     expect(note.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
@@ -137,7 +152,7 @@ describe("get_note", () => {
 
   it("tells the model a well-formed id does not exist", async () => {
     const result = await callTool("get_note", {
-      id: "karachi-foods:00000000-0000-0000-0000-000000000000",
+      id: "00000000-0000-0000-0000-000000000000",
     });
 
     expect(result.isError).toBe(true);

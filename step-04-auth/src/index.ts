@@ -469,7 +469,7 @@ function createServer(
       if (!isValidNoteId(id)) {
         return toolError(
           `"${id}" is not a note id this server issues. Ids look like ` +
-            `"karachi-foods:3f2b…". Call list_notes and use an id from its reply.`,
+            `"3f2b…". Call list_notes and use an id from its reply.`,
         );
       }
 
@@ -919,7 +919,9 @@ export default {
     if (request.method === "GET" && url.pathname === LOGIN_ROUTE) return loginPage();
     if (request.method === "GET" && url.pathname === CONSENT_ROUTE) return consentPage();
 
-    if (url.pathname === MCP_ROUTE) return serveMcp(request);
+    if (url.pathname === MCP_ROUTE) {
+      return serveMcp(request);
+    }
 
     // Everything else, including `/`, is not part of this server's surface.
     // `ctx` and `workerEnv` stay in the signature because the MCP handler's

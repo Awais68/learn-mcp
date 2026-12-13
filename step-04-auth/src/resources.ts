@@ -13,9 +13,8 @@
  *
  * Three things are worth reading the comments for:
  *
- *   1. **Why the published URI carries `%3A`.** A note id is
- *      `karachi-foods:<uuid>`, and in `note://<id>` that colon is where a URL
- *      parser expects a port. See `noteUri` below.
+ *   1. **How note ids appear in URIs.** IDs are UUIDs, and `noteUri` encodes
+ *      them consistently before publication.
  *   2. **How a miss is reported.** A tool returns `isError: true` with advice
  *      (step 02's rule). A resource read has no such shape, so it throws.
  *   3. **Why the list is capped.** `resources/list` has a cursor on the wire,
@@ -67,12 +66,8 @@ const MAX_COMPLETIONS = 50;
 /**
  * Builds the URI for one note id.
  *
- * A note id looks like `karachi-foods:9f1e0c2a-…`. Dropped into
- * `note://<id>` the colon is read as the start of a port, and
- * `new URL("note://karachi-foods:9f1e…")` throws *Invalid URL* — so a host
- * could not even parse what we published. Percent-encoding the id fixes it:
- * `note://karachi-foods%3A9f1e…` parses, and it is the same string RFC 6570
- * expansion of `{id}` produces, so the template and the listing agree.
+ * Note ids are UUIDs and are safe in `note://<id>`; encode the id uniformly
+ * so the published URI and template expansion always agree.
  *
  * Everything we hand out is encoded, which means that is the form clients
  * send back. `noteIdFromUri` decodes it again.
@@ -86,11 +81,8 @@ export function noteUri(id: string): string {
  *
  * The SDK's template matcher does not decode what it captures, so this does.
  *
- * It cannot rescue the raw, unencoded form: a client that sends
- * `note://karachi-foods:<uuid>` never reaches this function, because the SDK
- * parses the URI first and answers `-32602` with
- * `data.reason: "invalid_uri"` (a test pins that). Only the encoded form,
- * which is the only form we publish, gets here.
+ * It cannot rescue malformed URI syntax; only the encoded form we publish
+ * reaches this function.
  */
 function noteIdFromUri(idVariable: string | string[]): string {
   const raw = Array.isArray(idVariable) ? (idVariable[0] ?? "") : idVariable;
