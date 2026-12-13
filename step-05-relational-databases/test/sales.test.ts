@@ -226,16 +226,27 @@ describe("compare_designs", () => {
     );
   });
 
-  it("compares monthly revenue too", async () => {
-    const result = await callTool("compare_designs", {
+  it("compares monthly revenue and top customers too", async () => {
+    const monthly = await callTool("compare_designs", {
       question: "monthly_revenue",
       ...RANGE,
       limit: 10,
     });
 
-    expect(result.isError).toBeFalsy();
-    expect(result.structuredContent.normalized.rows).toHaveLength(12);
-    expect(result.structuredContent.flat.rows).toHaveLength(12);
-    expect(result.structuredContent.differences.length).toBeGreaterThan(0);
+    expect(monthly.isError).toBeFalsy();
+    expect(monthly.structuredContent.normalized.rows).toHaveLength(12);
+    expect(monthly.structuredContent.flat.rows).toHaveLength(12);
+    expect(monthly.structuredContent.differences.length).toBeGreaterThan(0);
+
+    const customers = await callTool("compare_designs", {
+      question: "top_customers",
+      ...RANGE,
+      limit: 10,
+    });
+
+    expect(customers.isError).toBeFalsy();
+    expect(customers.structuredContent.flat.rows.length).toBeGreaterThan(0);
+    // The flat import has Amina in two cities; the normalized table has one.
+    expect(customers.structuredContent.differences.length).toBeGreaterThan(0);
   });
 });
