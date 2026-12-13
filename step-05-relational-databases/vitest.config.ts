@@ -8,12 +8,11 @@ import { defineConfig } from "vitest/config";
 const migrations = await readD1Migrations({ migrationsDir: "migrations" });
 
 // Runs the tests inside workerd, the same runtime Cloudflare deploys to,
-// rather than in Node. Reading wrangler.jsonc keeps one source of truth for
-// the Worker's name, entry point and compatibility date.
+// using the Worker's cloudflare.config.ts settings.
 export default defineConfig({
   plugins: [
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: true,
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: migrations,

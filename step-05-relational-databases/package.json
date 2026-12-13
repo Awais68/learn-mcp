@@ -5,12 +5,12 @@
   "type": "module",
   "description": "Step 05: relational databases — Stockroom's notes server behind Better Auth sign-in on D1, with companies (tenants) and roles, and every note scoped to one company and user.",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "cf dev",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "wrangler deploy",
+    "deploy": "cf deploy",
     "auth:migration": "node --experimental-strip-types scripts/generate-auth-migration.mjs > migrations/0001_better_auth.sql",
-    "typecheck": "wrangler types --strict-vars=false && tsc"
+    "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
@@ -30,7 +30,6 @@
     "miniflare": "^5.20261208.1",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "vitest": "4.1.12",
-    "wrangler": "4.173.1"
+    "vitest": "4.1.12"
   }
 }
