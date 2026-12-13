@@ -6,7 +6,7 @@
   "description": "Step 05: relational databases — Stockroom's sales assistant on Neon Postgres, with Better Auth sign-in on D1 and every query scoped to the signed-in company.",
   "scripts": {
     "dev": "cf dev",
-    "test": "vitest run && node --experimental-strip-types --test test/node/migrate.test.ts",
+    "test": "vitest run && node --experimental-strip-types --test test/node/*.test.ts",
     "test:watch": "vitest",
     "deploy": "cf deploy",
     "auth:migration": "node --experimental-strip-types scripts/generate-auth-migration.mjs > migrations/0001_better_auth.sql",
@@ -14,7 +14,8 @@
     "db:migrate": "node --experimental-strip-types scripts/migrate.ts up",
     "db:status": "node --experimental-strip-types scripts/migrate.ts status",
     "db:seed": "node --experimental-strip-types scripts/seed-my-company.ts",
-    "test:scripts": "node --experimental-strip-types --test test/node/migrate.test.ts"
+    "seed:my-company": "node --experimental-strip-types scripts/seed-my-company.ts",
+    "test:scripts": "node --experimental-strip-types --test test/node/*.test.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

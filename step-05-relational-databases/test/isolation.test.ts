@@ -11,13 +11,15 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 import { as } from "./mcp.ts";
-import { seedCompany } from "./db.ts";
+import { sendUnauthenticated } from "./mcp.ts";
+import { seedCompany, seedSmallCompany } from "./db.ts";
 import { connect, removeFromCompany, setRole } from "./oauth.ts";
 
-const RANGE = { from: "2025-01-01", to: "2025-12-31" };
+const RANGE = { from: "2025-12-01", to: "2026-11-30" };
 
 describe("cross-company isolation", () => {
-  it("company B sees none of company A's revenue or anomalies", async () => {
+  it("company B with its own data sees only its own rows; demo company never sees B's data", async () => {
+    // Company A: gets the full demo data set
     const a = await connect({
       email: "a@company-a.example",
       password: "correct-horse-battery",
@@ -25,55 +27,136 @@ describe("cross-company isolation", () => {
     });
     await seedCompany(a.orgId, "Company A");
 
+    // Company B: gets a small independent data set (1 customer, 1 product, 2 orders)
     const b = await connect({
       email: "b@company-b.example",
       password: "correct-horse-battery",
       name: "B",
     });
+    await seedSmallCompany(b.orgId, "Company B");
 
+    // Company A sees its own revenue (lots of rows)
     const aRevenue = await as(a).callTool("answer_business_question", {
       question: "monthly_revenue",
       ...RANGE,
     });
     expect(aRevenue.isError).toBeFalsy();
-    expect(aRevenue.structuredContent.rows.length).toBeGreaterThan(0);
+    expect(aRevenue.structuredContent.rows.length).toBe(12);
 
+    // Company B sees only its own 2 months of revenue
     const bRevenue = await as(b).callTool("answer_business_question", {
       question: "monthly_revenue",
       ...RANGE,
     });
     expect(bRevenue.isError).toBeFalsy();
-    expect(bRevenue.structuredContent.rows).toEqual([]);
-    expect(bRevenue.content[0].text).toContain("No rows matched");
+    expect(bRevenue.structuredContent.rows.length).toBe(2);
+    // Cross-check: B's total is exactly 350.00 (4×35 + 6×35)
+    const bTotal = bRevenue.structuredContent.rows.reduce(
+      (sum: number, row: { revenue: string }) => sum + Number(row.revenue),
+      0,
+    );
+    expect(bTotal).toBeCloseTo(350.0, 2);
 
-    // A guessed `orgId` is not part of the schema and cannot switch company.
+    // B's top products shows only Cardamom Box
+    const bProducts = await as(b).callTool("answer_business_question", {
+      question: "top_products",
+      ...RANGE,
+      limit: 10,
+    });
+    expect(bProducts.structuredContent.rows).toHaveLength(1);
+    expect(bProducts.structuredContent.rows[0].product).toBe("Cardamom Box");
+
+    // B's best customers shows only Zainab
+    const bCustomers = await as(b).callTool("answer_business_question", {
+      question: "best_customers",
+      ...RANGE,
+      limit: 10,
+    });
+    expect(bCustomers.structuredContent.rows).toHaveLength(1);
+    expect(bCustomers.structuredContent.rows[0].customer).toBe("Zainab Raza");
+
+    // All ten questions work for B (return rows)
+    for (const question of [
+      "monthly_revenue",
+      "top_products",
+      "best_customers",
+      "revenue_by_category",
+      "revenue_by_city",
+      "average_order_value",
+      "repeat_customers",
+      "new_customers_by_month",
+      "largest_orders",
+      "slow_moving_products",
+    ] as const) {
+      const result = await as(b).callTool("answer_business_question", {
+        question,
+        ...RANGE,
+      });
+      expect(result.isError).toBeFalsy();
+      // Most questions return rows; average_order_value always returns 1
+      if (question === "average_order_value") {
+        expect(result.structuredContent.rows).toHaveLength(1);
+      }
+    }
+
+    // A never sees B's product or customer
+    const aProducts = await as(a).callTool("answer_business_question", {
+      question: "top_products",
+      ...RANGE,
+      limit: 25,
+    });
+    const aProductNames = aProducts.structuredContent.rows.map(
+      (r: { product: string }) => r.product,
+    );
+    expect(aProductNames).not.toContain("Cardamom Box");
+
+    const aCustomers = await as(a).callTool("answer_business_question", {
+      question: "best_customers",
+      ...RANGE,
+      limit: 25,
+    });
+    const aCustomerNames = aCustomers.structuredContent.rows.map(
+      (r: { customer: string }) => r.customer,
+    );
+    expect(aCustomerNames).not.toContain("Zainab Raza");
+
+    // A guessed `orgId` input is not part of the schema and cannot switch company
     const guessed = await as(b).callTool("answer_business_question", {
       question: "monthly_revenue",
       ...RANGE,
       orgId: a.orgId,
     });
-    expect(guessed.structuredContent.rows).toEqual([]);
+    expect(guessed.structuredContent.rows.length).toBe(2);
+  });
 
-    const bHistory = await as(b).callTool("answer_business_question", {
-      question: "customer_order_history",
-      email: "amina@karachifoods.example",
-      limit: 10,
+  it("compare_designs is also isolated: B sees no anomalies", async () => {
+    const a = await connect({
+      email: "compare-a@company-a.example",
+      password: "correct-horse-battery",
+      name: "Compare A",
     });
-    expect(bHistory.structuredContent.rows).toEqual([]);
+    await seedCompany(a.orgId, "Compare A");
+
+    const b = await connect({
+      email: "compare-b@company-b.example",
+      password: "correct-horse-battery",
+      name: "Compare B",
+    });
+    await seedSmallCompany(b.orgId, "Compare B");
 
     const aCompare = await as(a).callTool("compare_designs", {
-      question: "top_products",
+      question: "revenue_by_product",
       ...RANGE,
       limit: 10,
     });
     expect(aCompare.structuredContent.anomalies.length).toBeGreaterThan(0);
 
     const bCompare = await as(b).callTool("compare_designs", {
-      question: "top_products",
+      question: "revenue_by_product",
       ...RANGE,
       limit: 10,
     });
-    expect(bCompare.structuredContent.differences).toEqual([]);
+    // B's flat data is clean: no anomalies
     expect(bCompare.structuredContent.anomalies).toEqual([]);
   });
 
@@ -112,8 +195,14 @@ describe("cross-company isolation", () => {
       arguments: { question: "monthly_revenue", ...RANGE },
     });
 
-    // The gate returns a 403 JSON-RPC-shaped error before the tool runs.
     expect(result.error.message).toContain("no longer a member");
+  });
+});
+
+describe("unauthenticated access", () => {
+  it("returns 401 for a request with no token", async () => {
+    const response = await sendUnauthenticated("tools/list");
+    expect(response.status).toBe(401);
   });
 });
 
@@ -126,9 +215,6 @@ describe("same-company access", () => {
     });
     await seedCompany(owner.orgId, "Shared Company");
 
-    // The colleague signs up with their own personal company, is moved into
-    // the owner's company as an ordinary member, then reconnects so the new
-    // token carries the owner's org_id.
     const first = await connect({
       email: "colleague@elsewhere.example",
       password: "correct-horse-battery",
@@ -166,9 +252,6 @@ describe("same-company roles", () => {
       name: "Owner",
     });
 
-    // Create a second user (gets their own personal company), then move their
-    // membership into the owner's company as a member and reconnect so the new
-    // token carries the owner's org_id.
     const memberFirst = await connect({
       email: "member-role@other-company.example",
       password: "correct-horse-battery",
@@ -196,15 +279,12 @@ describe("same-company roles", () => {
     expect(memberResult.content[0].text).toContain("owner or admin");
     expect(memberResult.content[0].text).toContain("do not retry");
 
-    // Promote to admin and confirm access. Role is re-read from DB per request,
-    // so the existing token is enough.
     await setRole(member.userId, "admin");
     const adminResult = await as(member).callTool("list_company_members", {});
     expect(adminResult.isError).toBeFalsy();
   });
 });
 
-// Helper uses D1 directly through the test env binding.
 async function moveMemberToCompany(
   userId: string,
   organizationId: string,

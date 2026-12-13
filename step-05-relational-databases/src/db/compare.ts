@@ -9,49 +9,51 @@
  */
 import { z } from "zod";
 
-import {
-  checkDateRange,
-  isoDate,
-  rowLimit,
-} from "./validation.ts";
+import { checkDateRange, isoDate } from "./validation.ts";
 import {
   resultColumnSchema,
   resultRowSchema,
-  runBusinessQuestion,
-  type AnswerBusinessQuestionInput,
-  type QuestionResult,
   type ResultColumn,
   type ResultRow,
 } from "./questions.ts";
 import type { RequestDatabase } from "./client.ts";
 
 export const COMPARE_QUESTIONS = [
-  "top_products",
-  "top_customers",
-  "monthly_revenue",
+  "revenue_by_customer",
+  "revenue_by_product",
+  "revenue_by_category",
+  "customer_cities",
 ] as const;
+
+export type CompareQuestion = (typeof COMPARE_QUESTIONS)[number];
 
 export const compareDesignsInput = z
   .object({
     question: z
       .enum(COMPARE_QUESTIONS)
       .describe(
-        "The approved question to answer from both designs. Only these " +
-          "three have a flat-table equivalent.",
+        "The question to answer from both designs. Only these four have " +
+          "a flat-table equivalent that shows meaningful differences.",
       ),
-    from: isoDate.describe("The first day to include, as YYYY-MM-DD."),
-    to: isoDate.describe("The last day to include, as YYYY-MM-DD."),
-    limit: rowLimit(50, 10).describe(
-      "For the two ranking questions, how many of the top rows to compare. " +
-        "Defaults to 10.",
-    ),
+    from: isoDate
+      .default("2025-12-01")
+      .describe("First day to include (YYYY-MM-DD). Defaults to 2025-12-01."),
+    to: isoDate
+      .default("2026-11-30")
+      .describe("Last day to include (YYYY-MM-DD). Defaults to 2026-11-30."),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(25)
+      .default(10)
+      .describe("How many rows to compare, 1 to 25. Defaults to 10."),
   })
-  .superRefine(checkDateRange);
+  .superRefine((val, ctx) => checkDateRange(val, ctx));
 
 export type CompareDesignsInput = z.infer<typeof compareDesignsInput>;
 
 export const comparisonSideSchema = z.object({
-  sql: z.string(),
   columns: z.array(resultColumnSchema),
   rows: z.array(resultRowSchema),
 });
@@ -87,20 +89,28 @@ const FLAT_MONEY = `COALESCE(NULLIF(btrim(split_part(f.unit_price_cell, ',', 1))
 const FLAT_QUANTITY = `COALESCE(NULLIF(btrim(split_part(f.quantity_cell, ',', 1)), '')::int, 1)`;
 const FLAT_REVENUE = `${FLAT_QUANTITY} * ${FLAT_MONEY}`;
 
+type SideResult = {
+  columns: ResultColumn[];
+  rows: ResultRow[];
+};
+
 export async function compareDesigns(
   db: RequestDatabase,
   orgId: string,
   input: CompareDesignsInput,
 ): Promise<CompareDesignsOutput> {
-  const normalized = await normalizedSide(db, orgId, input);
+  const { question, from, to, limit } = input;
 
-  const flat = await flatSide(db, orgId, input, normalized.columns);
+  const [normalized, flat] = await Promise.all([
+    normalizedSide(db, orgId, question, from, to, limit),
+    flatSide(db, orgId, question, from, to, limit),
+  ]);
 
-  const differences = compareRows(normalized.rows, flat.rows, normalized.columns, input.question);
+  const differences = compareRows(normalized.rows, flat.rows, normalized.columns, question);
   const anomalies = await findAnomalies(db, orgId);
 
   return {
-    question: input.question,
+    question,
     summary:
       `The flat import and the normalized tables disagree on ` +
       `${differences.length} row${differences.length === 1 ? "" : "s"}. ` +
@@ -109,40 +119,111 @@ export async function compareDesigns(
       "it repeats customer facts, stores several products in one cell, and " +
       "counts lines rather than orders. The normalized design avoids all " +
       "three by keying each fact once.",
-    normalized: {
-      sql: normalized.sql,
-      columns: normalized.columns,
-      rows: normalized.rows,
-    },
-    flat: {
-      sql: flat.sql,
-      columns: flat.columns,
-      rows: flat.rows,
-    },
+    normalized: { columns: normalized.columns, rows: normalized.rows },
+    flat: { columns: flat.columns, rows: flat.rows },
     differences,
     anomalies,
   };
 }
 
-type NormalizedSide = Pick<QuestionResult, "sql" | "columns" | "rows">;
-
 async function normalizedSide(
   db: RequestDatabase,
   orgId: string,
-  input: CompareDesignsInput,
-): Promise<NormalizedSide> {
-  const question: AnswerBusinessQuestionInput =
-    input.question === "monthly_revenue"
-      ? { question: "monthly_revenue", from: input.from, to: input.to }
-      : input.question === "top_products"
-        ? { question: "top_products", from: input.from, to: input.to, limit: input.limit }
-        : { question: "top_customers", from: input.from, to: input.to, limit: input.limit };
+  question: CompareQuestion,
+  from: string,
+  to: string,
+  limit: number,
+): Promise<SideResult> {
+  if (question === "customer_cities") {
+    const sql = `
+      SELECT c.name AS customer, c.email, c.city
+        FROM customers c
+       WHERE c.org_id = $1
+       ORDER BY c.name
+       LIMIT $2`;
+    const result = await db.query<ResultRow>(sql, [orgId, limit]);
+    return {
+      columns: [
+        { key: "customer", label: "Customer", type: "text" },
+        { key: "email", label: "Email", type: "text" },
+        { key: "city", label: "City", type: "text" },
+      ],
+      rows: result.rows,
+    };
+  }
 
-  const result = await runBusinessQuestion(db, orgId, question);
+  if (question === "revenue_by_customer") {
+    const sql = `
+      SELECT c.name AS customer,
+             COUNT(DISTINCT o.order_id)::int AS order_count,
+             SUM(oi.quantity * oi.unit_price)::numeric(14,2)::text AS revenue
+        FROM customers c
+        JOIN orders o ON o.org_id = c.org_id AND o.customer_id = c.customer_id
+        JOIN order_items oi ON oi.org_id = o.org_id AND oi.order_id = o.order_id
+       WHERE c.org_id = $1
+         AND o.ordered_on BETWEEN $2 AND $3
+         AND o.status IN ('paid', 'shipped')
+       GROUP BY c.customer_id, c.name
+       ORDER BY SUM(oi.quantity * oi.unit_price) DESC, c.name
+       LIMIT $4`;
+    const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
+    return {
+      columns: [
+        { key: "customer", label: "Customer", type: "text" },
+        { key: "order_count", label: "Orders", type: "integer" },
+        { key: "revenue", label: "Revenue", type: "money" },
+      ],
+      rows: result.rows,
+    };
+  }
 
+  if (question === "revenue_by_product") {
+    const sql = `
+      SELECT p.name AS product,
+             SUM(oi.quantity)::int AS units,
+             SUM(oi.quantity * oi.unit_price)::numeric(14,2)::text AS revenue
+        FROM order_items oi
+        JOIN orders o ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+        JOIN products p ON p.org_id = oi.org_id AND p.product_id = oi.product_id
+       WHERE o.org_id = $1
+         AND o.ordered_on BETWEEN $2 AND $3
+         AND o.status IN ('paid', 'shipped')
+       GROUP BY p.product_id, p.name
+       ORDER BY SUM(oi.quantity * oi.unit_price) DESC, p.name
+       LIMIT $4`;
+    const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
+    return {
+      columns: [
+        { key: "product", label: "Product", type: "text" },
+        { key: "units", label: "Units", type: "integer" },
+        { key: "revenue", label: "Revenue", type: "money" },
+      ],
+      rows: result.rows,
+    };
+  }
+
+  // revenue_by_category
+  const sql = `
+    SELECT cat.name AS category,
+           SUM(oi.quantity)::int AS units,
+           SUM(oi.quantity * oi.unit_price)::numeric(14,2)::text AS revenue
+      FROM order_items oi
+      JOIN orders o ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+      JOIN products p ON p.org_id = oi.org_id AND p.product_id = oi.product_id
+      JOIN categories cat ON cat.org_id = p.org_id AND cat.category_id = p.category_id
+     WHERE o.org_id = $1
+       AND o.ordered_on BETWEEN $2 AND $3
+       AND o.status IN ('paid', 'shipped')
+     GROUP BY cat.category_id, cat.name
+     ORDER BY SUM(oi.quantity * oi.unit_price) DESC, cat.name
+     LIMIT $4`;
+  const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
   return {
-    sql: result.sql,
-    columns: result.columns,
+    columns: [
+      { key: "category", label: "Category", type: "text" },
+      { key: "units", label: "Units", type: "integer" },
+      { key: "revenue", label: "Revenue", type: "money" },
+    ],
     rows: result.rows,
   };
 }
@@ -150,27 +231,56 @@ async function normalizedSide(
 async function flatSide(
   db: RequestDatabase,
   orgId: string,
-  input: CompareDesignsInput,
-  columns: ResultColumn[],
-): Promise<NormalizedSide> {
-  if (input.question === "monthly_revenue") {
+  question: CompareQuestion,
+  from: string,
+  to: string,
+  limit: number,
+): Promise<SideResult> {
+  if (question === "customer_cities") {
     const sql = `
-      SELECT to_char(date_trunc('month', f.ordered_on), 'YYYY-MM') AS month,
-             SUM(${FLAT_REVENUE})::numeric(14,2)::text AS revenue,
-             COUNT(*)::int AS order_count
+      SELECT DISTINCT customer_name AS customer,
+                      customer_email AS email,
+                      customer_city AS city
+        FROM staging.flat_sales
+       WHERE org_id = $1
+       ORDER BY customer_name, customer_city
+       LIMIT $2`;
+    const result = await db.query<ResultRow>(sql, [orgId, limit * 2]);
+    return {
+      columns: [
+        { key: "customer", label: "Customer", type: "text" },
+        { key: "email", label: "Email", type: "text" },
+        { key: "city", label: "City", type: "text" },
+      ],
+      rows: result.rows.slice(0, limit),
+    };
+  }
+
+  if (question === "revenue_by_customer") {
+    const sql = `
+      SELECT f.customer_name AS customer,
+             COUNT(*)::int AS order_count,
+             SUM(${FLAT_REVENUE})::numeric(14,2)::text AS revenue
         FROM staging.flat_sales f
        WHERE f.org_id = $1
          AND f.ordered_on BETWEEN $2 AND $3
-       GROUP BY 1
-       ORDER BY 1`;
-    const result = await db.query<ResultRow>(sql, [orgId, input.from, input.to]);
-    return { sql: sql.trim(), columns, rows: result.rows };
+       GROUP BY f.customer_name
+       ORDER BY SUM(${FLAT_REVENUE}) DESC, f.customer_name
+       LIMIT $4`;
+    const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
+    return {
+      columns: [
+        { key: "customer", label: "Customer", type: "text" },
+        { key: "order_count", label: "Orders", type: "integer" },
+        { key: "revenue", label: "Revenue", type: "money" },
+      ],
+      rows: result.rows,
+    };
   }
 
-  if (input.question === "top_products") {
+  if (question === "revenue_by_product") {
     const sql = `
       SELECT btrim(split_part(f.product_cell, ',', 1)) AS product,
-             max(f.category_name) AS category,
              SUM(${FLAT_QUANTITY})::int AS units,
              SUM(${FLAT_REVENUE})::numeric(14,2)::text AS revenue
         FROM staging.flat_sales f
@@ -179,58 +289,57 @@ async function flatSide(
        GROUP BY 1
        ORDER BY SUM(${FLAT_REVENUE}) DESC, 1
        LIMIT $4`;
-    const result = await db.query<ResultRow>(sql, [
-      orgId,
-      input.from,
-      input.to,
-      input.limit,
-    ]);
-    return { sql: sql.trim(), columns, rows: result.rows };
+    const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
+    return {
+      columns: [
+        { key: "product", label: "Product", type: "text" },
+        { key: "units", label: "Units", type: "integer" },
+        { key: "revenue", label: "Revenue", type: "money" },
+      ],
+      rows: result.rows,
+    };
   }
 
+  // revenue_by_category
   const sql = `
-    SELECT f.customer_name AS customer,
-           f.customer_city AS city,
-           COUNT(*)::int AS order_count,
+    SELECT f.category_name AS category,
+           SUM(${FLAT_QUANTITY})::int AS units,
            SUM(${FLAT_REVENUE})::numeric(14,2)::text AS revenue
       FROM staging.flat_sales f
      WHERE f.org_id = $1
        AND f.ordered_on BETWEEN $2 AND $3
-     GROUP BY f.customer_name, f.customer_city
-     ORDER BY SUM(${FLAT_REVENUE}) DESC, f.customer_name
+     GROUP BY f.category_name
+     ORDER BY SUM(${FLAT_REVENUE}) DESC, f.category_name
      LIMIT $4`;
-  const result = await db.query<ResultRow>(sql, [
-    orgId,
-    input.from,
-    input.to,
-    input.limit,
-  ]);
-  return { sql: sql.trim(), columns, rows: result.rows };
+  const result = await db.query<ResultRow>(sql, [orgId, from, to, limit]);
+  return {
+    columns: [
+      { key: "category", label: "Category", type: "text" },
+      { key: "units", label: "Units", type: "integer" },
+      { key: "revenue", label: "Revenue", type: "money" },
+    ],
+    rows: result.rows,
+  };
 }
 
-/**
- * Compares the first numeric column that is not the key. Revenue is the
- * interesting one for all three questions; a line-count difference is reported
- * as well because it is the visible symptom of the duplicate anomaly.
- */
 function compareRows(
   normalized: ResultRow[],
   flat: ResultRow[],
   columns: ResultColumn[],
-  question: CompareDesignsInput["question"],
+  question: CompareQuestion,
 ): CompareDesignsOutput["differences"] {
   const keyOf = (row: ResultRow): string => {
-    if (question === "monthly_revenue") return String(row.month ?? "");
-    if (question === "top_products") return String(row.product ?? "");
-    return `${String(row.customer ?? "")} (${String(row.city ?? "")})`;
+    if (question === "customer_cities") return `${String(row.customer ?? "")} <${String(row.email ?? "")}>`;
+    if (question === "revenue_by_customer") return String(row.customer ?? "");
+    if (question === "revenue_by_product") return String(row.product ?? "");
+    return String(row.category ?? "");
   };
 
-  const valueOf = (row: ResultRow, key: string): string | number | null =>
-    row[key] ?? null;
-
   const valueKeys = columns
-    .map((column) => column.key)
-    .filter((key) => key !== "product" && key !== "customer" && key !== "city" && key !== "month");
+    .map((c) => c.key)
+    .filter((k) =>
+      k !== "customer" && k !== "email" && k !== "product" && k !== "category",
+    );
 
   const normalizedByKey = new Map<string, ResultRow>();
   for (const row of normalized) normalizedByKey.set(keyOf(row), row);
@@ -248,8 +357,8 @@ function compareRows(
     if (left === undefined || right === undefined) {
       differences.push({
         key,
-        normalized: left === undefined ? null : keyValue(left, valueKeys[0]),
-        flat: right === undefined ? null : keyValue(right, valueKeys[0]),
+        normalized: left === undefined ? null : firstValue(left, valueKeys),
+        flat: right === undefined ? null : firstValue(right, valueKeys),
         reason:
           left === undefined
             ? "The flat import has a row the normalized tables do not."
@@ -258,19 +367,22 @@ function compareRows(
       continue;
     }
 
-    for (const valueKey of valueKeys) {
-      const leftValue = keyValue(left, valueKey);
-      const rightValue = keyValue(right, valueKey);
-      if (sameValue(leftValue, rightValue)) continue;
+    for (const vk of valueKeys) {
+      const lv = left[vk] ?? null;
+      const rv = right[vk] ?? null;
+      if (sameValue(lv, rv)) continue;
 
+      const label = columns.find((c) => c.key === vk)?.label ?? vk;
       differences.push({
-        key: `${key} · ${columns.find((column) => column.key === valueKey)?.label ?? valueKey}`,
-        normalized: leftValue,
-        flat: rightValue,
+        key: `${key} · ${label}`,
+        normalized: lv,
+        flat: rv,
         reason:
-          valueKey === "order_count"
+          vk === "order_count"
             ? "The flat table counts order lines; the normalized table counts orders."
-            : "The flat table reads only the first value in a packed cell, or repeats a fact that has since changed.",
+            : vk === "city"
+              ? "The flat table has this customer with more than one city across rows."
+              : "The flat table reads only the first value in a packed cell, or repeats a fact that has since changed.",
       });
       break;
     }
@@ -279,12 +391,13 @@ function compareRows(
   return differences.slice(0, 50);
 }
 
-function keyValue(
+function firstValue(
   row: ResultRow,
-  key: string | undefined,
+  keys: string[],
 ): string | number | null {
-  if (key === undefined) return null;
-  return row[key] ?? null;
+  const k = keys[0];
+  if (k === undefined) return null;
+  return row[k] ?? null;
 }
 
 function sameValue(

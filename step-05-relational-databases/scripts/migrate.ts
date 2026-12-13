@@ -226,6 +226,9 @@ async function main(): Promise<void> {
   loadEnvFile(envFileArg(args));
   const url = databaseUrl();
   const client = new pg.Client({ connectionString: url });
+  client.on("error", (error: Error & { code?: string }) => {
+    console.error("Migration database connection error", { code: error.code });
+  });
 
   await client.connect();
   console.log(`database: ${databaseName(url)}`);

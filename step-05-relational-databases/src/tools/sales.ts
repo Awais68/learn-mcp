@@ -45,18 +45,20 @@ export function registerSalesTools(
     {
       title: "Describe the sales database",
       description:
-        "Shows the tables, columns, keys and relationships in Stockroom's " +
-        "sales database. Use this before answering a data question, or when " +
-        "the rep asks what data is available. Every business table is " +
-        "scoped to the signed-in company; the answer never includes another " +
-        "company's rows, and no company argument exists.",
+        "Shows every table in Stockroom's sales database — its columns " +
+        "with types and nullability, primary key, foreign keys and unique " +
+        "constraints — read from the live catalog. Use this before answering " +
+        "a data question, or when the rep asks what data is available. The " +
+        "staging schema's flat_sales table (the old flat import) is included " +
+        "and marked. Every business table is scoped to the signed-in " +
+        "company; no company argument exists.",
       inputSchema: describeSchemaInput,
       outputSchema: describeSchemaOutput,
       annotations: READ_ONLY,
     },
-    async ({ includeStaging }) => {
+    async () => {
       try {
-        const result = await describeSchema(db, includeStaging);
+        const result = await describeSchema(db);
         return {
           content: [{ type: "text" as const, text: result.summary }],
           structuredContent: result,
@@ -73,18 +75,17 @@ export function registerSalesTools(
       title: "Answer a sales question",
       description:
         "Answers one of ten approved sales questions from the signed-in " +
-        "company's data. Choose a `question` and pass its fields; the server " +
-        "runs a fixed, parameterised SQL statement, so you never write SQL. " +
-        "The questions are: monthly_revenue (from, to), top_products " +
-        "(from, to, limit), top_customers (from, to, limit), " +
-        "revenue_by_category (from, to), average_order_value (from, to), " +
-        "orders_per_month (year), customer_order_history (email, limit), " +
-        "product_sales (productName, from, to), customers_by_city (from, to, " +
-        "limit) and repeat_customers (from, to, minOrders). Dates are " +
-        "inclusive YYYY-MM-DD, and a range is at most 24 months. Money comes " +
-        "back as an exact decimal string; counts are numbers. If no approved " +
-        "question fits, say so and use describe_schema to suggest what data " +
-        "exists. Never invent a number.",
+        "company's data. Choose a `question` enum value and optionally pass " +
+        "`from`, `to` (YYYY-MM-DD) and `limit`; the server runs a fixed, " +
+        "parameterised SQL statement — you never write SQL. The ten questions " +
+        "are: monthly_revenue, top_products, best_customers, " +
+        "revenue_by_category, revenue_by_city, average_order_value, " +
+        "repeat_customers, new_customers_by_month, largest_orders and " +
+        "slow_moving_products. The sample data covers 2025-12-01 to " +
+        "2026-11-30; pass explicit dates for questions like \"last month\" " +
+        "or \"this quarter\". If the rep's question does not match any of " +
+        "the ten, say so and use describe_schema to suggest what data " +
+        "exists. Never invent a number. Money is an exact decimal string.",
       inputSchema: answerBusinessQuestionInput,
       outputSchema: answerBusinessQuestionOutput,
       annotations: READ_ONLY,
@@ -93,7 +94,7 @@ export function registerSalesTools(
       try {
         const result = await runBusinessQuestion(db, caller.orgId, input);
         return {
-          content: [{ type: "text" as const, text: answerText(result) }],
+          content: [{ type: "text" as const, text: result.summary }],
           structuredContent: result,
         };
       } catch (error) {
@@ -107,13 +108,15 @@ export function registerSalesTools(
     {
       title: "Compare the flat and normalized designs",
       description:
-        "Answers top_products, top_customers or monthly_revenue from both " +
-        "the messy flat import and the normalized tables, then reports where " +
-        "they differ and which insert, update, delete and duplicate anomalies " +
+        "Answers one of four comparison questions — revenue_by_customer, " +
+        "revenue_by_product, revenue_by_category or customer_cities — from " +
+        "both the messy flat import and the normalized tables, then reports " +
+        "where they differ and which anomalies (duplicate rows, customers " +
+        "with two cities, products with two prices, packed multi-value cells) " +
         "the flat design shows. Use it when the rep asks why the normalized " +
         "schema is worth the extra tables. Read-only: it never changes the " +
         "data. Pass from and to as inclusive YYYY-MM-DD dates (at most 24 " +
-        "months); limit picks how many ranked rows to compare.",
+        "months); limit picks how many rows to compare.",
       inputSchema: compareDesignsInput,
       outputSchema: compareDesignsOutput,
       annotations: READ_ONLY,
@@ -143,28 +146,6 @@ export function registerSalesTools(
   );
 }
 
-function answerText(result: QuestionResult): string {
-  if (result.rows.length === 0) {
-    return (
-      `No rows matched ${result.question} for those parameters. ` +
-      "Try a wider date range or check the name or email."
-    );
-  }
-
-  const lines = result.rows.slice(0, 10).map((row) =>
-    result.columns
-      .map((column) => `${column.label}: ${row[column.key] ?? "—"}`)
-      .join(" · "),
-  );
-
-  return (
-    `${result.question}: ${result.rowCount} row` +
-    `${result.rowCount === 1 ? "" : "s"}` +
-    `${result.truncated ? " (more not shown)" : ""}\n` +
-    lines.join("\n")
-  );
-}
-
 /** Turns a database failure into a result the model can retry or explain. */
 function databaseError(error: unknown, what: string) {
   if (error instanceof DatabaseUnavailableError) {
@@ -173,9 +154,7 @@ function databaseError(error: unknown, what: string) {
       content: [
         {
           type: "text" as const,
-          text:
-            "The business database is unavailable right now. " +
-            "Nothing was changed; try again in a moment.",
+          text: "The sales database is not reachable right now, try again",
         },
       ],
     };

@@ -39,6 +39,9 @@ async function createDatabase(name: string): Promise<pg.Client | undefined> {
   const adminUrl = new URL(baseUrl as string);
   adminUrl.pathname = "/postgres";
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
+  admin.on("error", (error: Error & { code?: string }) => {
+    console.error("Migration test connection error", { code: error.code });
+  });
   await admin.connect();
 
   try {
@@ -55,6 +58,9 @@ async function createDatabase(name: string): Promise<pg.Client | undefined> {
 
   await admin.end();
   const client = new pg.Client({ connectionString: withDatabase(name).toString() });
+  client.on("error", (error: Error & { code?: string }) => {
+    console.error("Migration test connection error", { code: error.code });
+  });
   await client.connect();
   return client;
 }
@@ -63,6 +69,9 @@ async function dropDatabase(name: string): Promise<void> {
   const adminUrl = new URL(baseUrl as string);
   adminUrl.pathname = "/postgres";
   const admin = new pg.Client({ connectionString: adminUrl.toString() });
+  admin.on("error", (error: Error & { code?: string }) => {
+    console.error("Migration test connection error", { code: error.code });
+  });
   await admin.connect();
   await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await admin.end();

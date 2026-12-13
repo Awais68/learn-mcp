@@ -71,10 +71,7 @@ export class RequestDatabase {
     // its credentials never reach the logs.
     client.on("error", (error: Error & { code?: string }) => {
       if (this.#closed) return;
-      console.error("Business database connection error", {
-        message: error.message,
-        code: error.code,
-      });
+      console.error("Business database connection error", { code: error.code });
     });
 
     this.#client = client;

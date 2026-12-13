@@ -6,16 +6,15 @@
  * Better Auth company and still see data.
  *
  * Usage:
- *   npm run db:seed -- --org-id <uuid> --company-name "My Company"
+ *   npm run seed:my-company -- --org-id <org-id> --company-name "My Company"
  *
- * Find the org id in the D1 `organization` table (the id of the company the
- * person picked when they connected), or in their MCP token's `org_id` claim.
+ * Find the org id in Better Auth's D1 organization table; see NOTES.md.
  */
 import pg from "pg";
 
 import { databaseName, databaseUrl, loadEnvFile } from "./env.ts";
 
-const DEMO_ORG = "00000000-0000-0000-0000-000000000001";
+const DEMO_ORG = "org_demo_stockroom";
 
 type Options = {
   orgId: string;
@@ -35,7 +34,7 @@ function parseOptions(args: string[]): Options {
   const orgId = value("org-id");
   if (orgId === undefined || orgId.trim() === "") {
     throw new Error(
-      '--org-id is required. Example: npm run db:seed -- --org-id <uuid> --company-name "My Company"',
+      '--org-id is required. Example: npm run seed:my-company -- --org-id <id> --company-name "My Company"',
     );
   }
 
@@ -49,13 +48,16 @@ function parseOptions(args: string[]): Options {
 
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
-  if (options.orgId === options.fromOrgId) {
+  if (options.orgId === DEMO_ORG || options.orgId === options.fromOrgId) {
     throw new Error("The target org id is the demo org id; choose another company.");
   }
 
   loadEnvFile(options.envFile);
   const url = databaseUrl();
   const client = new pg.Client({ connectionString: url });
+  client.on("error", (error: Error & { code?: string }) => {
+    console.error("Seed database connection error", { code: error.code });
+  });
   await client.connect();
 
   console.log(`database: ${databaseName(url)}`);
@@ -67,7 +69,7 @@ async function main(): Promise<void> {
     await client.query(
       `INSERT INTO public.companies (org_id, name)
        VALUES ($1, $2)
-       ON CONFLICT (org_id) DO UPDATE SET name = EXCLUDED.name`,
+       ON CONFLICT (org_id) DO NOTHING`,
       [options.orgId, options.companyName],
     );
 
@@ -91,8 +93,8 @@ async function main(): Promise<void> {
 
     await client.query(
       `INSERT INTO public.products
-         (org_id, product_id, name, category_id, unit_price)
-       SELECT $1, product_id, name, category_id, unit_price
+         (org_id, product_id, name, category_id, list_price)
+       SELECT $1, product_id, name, category_id, list_price
          FROM public.products WHERE org_id = $2
        ON CONFLICT DO NOTHING`,
       [options.orgId, options.fromOrgId],
@@ -116,11 +118,6 @@ async function main(): Promise<void> {
       [options.orgId, options.fromOrgId],
     );
 
-    // Staging rows have no natural key, so replace this company's copy
-    // instead of trying to match them one by one.
-    await client.query("DELETE FROM staging.flat_sales WHERE org_id = $1", [
-      options.orgId,
-    ]);
     await client.query(
       `INSERT INTO staging.flat_sales
          (org_id, order_ref, ordered_on, customer_name, customer_email,
@@ -129,7 +126,11 @@ async function main(): Promise<void> {
        SELECT $1, order_ref, ordered_on, customer_name, customer_email,
               customer_city, product_cell, quantity_cell, unit_price_cell,
               category_name
-         FROM staging.flat_sales WHERE org_id = $2`,
+         FROM staging.flat_sales AS source
+        WHERE source.org_id = $2
+          AND NOT EXISTS (
+            SELECT 1 FROM staging.flat_sales AS target WHERE target.org_id = $1
+          )`,
       [options.orgId, options.fromOrgId],
     );
 

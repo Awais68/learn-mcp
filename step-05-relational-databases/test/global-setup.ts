@@ -31,6 +31,9 @@ export default async function setup(): Promise<void> {
   }
 
   const client = new pg.Client({ connectionString: url });
+  client.on("error", (error: Error & { code?: string }) => {
+    console.error("Test database connection error", { code: error.code });
+  });
   await client.connect();
 
   try {

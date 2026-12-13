@@ -104,8 +104,20 @@ Plan how to add Neon Postgres to this MCP server as its business database, keepi
 **3. Connect the server to Neon.**
 
 ```text
-Store the Neon connection string as a Wrangler secret (and in .dev.vars for local runs), connect to Neon from the Worker, and add an npm script that applies the numbered SQL files in db/migrations/ in order and records which ones ran. Explain tables, rows, primary keys and foreign keys using what we create.
+Connect to Neon from the Worker using pg and one Client per request. Attach an error listener to each Client that logs a safe message and error code without the connection string. Map connection failures to the recoverable tool error exactly: "The sales database is not reachable right now, try again". Add an npm script that applies numbered SQL files in db/migrations/ in order and records them in schema_migrations(filename, sha256, applied_at). Each file must run in its own transaction, be idempotent, and refuse a changed applied file. Support --env-file. Explain tables, rows, primary keys and foreign keys using schema_migrations itself.
 ```
+
+The project includes a safe example line in `.dev.vars.example`; copy that file to `.dev.vars`, then set `DATABASE_URL` to your Neon **step-05-dev** branch connection string. Keep the value local and never paste it into Claude or commit it. The secret command is for Phase 7: in your own terminal, from this step folder, run `npx cf workers secrets update DATABASE_URL --worker learn-mcp-step-05 --type secret_text` and paste the step-05 branch value when prompted. This stores it for the deployed Worker; it does not change `.dev.vars`.
+
+For local runs, add this line yourself to `.dev.vars` and replace the placeholder with the connection string for your **step-05-dev** branch:
+
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+```
+
+Here, `schema_migrations` is a **table**: a named set of columns for migration records. Each **row** is one migration file that has run. `filename` is its **primary key**, which uniquely identifies that row; `sha256` records the file contents, and `applied_at` records when it ran. The table has no **foreign key** because this bookkeeping row points to a file, not to another database row. In the sales schema, `orders.customer_id` is a foreign key to a customer, and `(org_id, customer_id)` points to the customer within the same company.
+
+To apply migrations only to your local dev branch and inspect the result, run `npm run db:migrate -- --env-file .dev.vars` twice, then `npm run db:status -- --env-file .dev.vars`. The first run creates and fills `schema_migrations`; the second reports zero new migrations. The same commands without `--env-file` use `.dev.vars` by default.
 
 **4. Load the flat spreadsheet.**
 
