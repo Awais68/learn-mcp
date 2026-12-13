@@ -169,3 +169,5 @@ These names match the committed auth migration: `organization.id`, `member.organ
 Every test passes, the three sales tools answer from the signed-in company's normalized data only, the compare_designs tool shows the flat table's anomalies, and the migrations run cleanly on a fresh Neon branch.
 
 ## Reflection
+
+The biggest lesson was that tenant isolation has to live in the data model, not just in the tool code. Every table carries org_id inside its composite keys and foreign keys, so even a buggy query cannot join one company's orders to another company's customers. The org_id always comes from the verified session, never from tool input, so a model cannot ask for another company's data. Normalizing the flat sales file from 1NF to 3NF also showed me why order_items keeps its own unit_price: later price changes must not rewrite past revenue, and the 1NF and final revenue totals both match at 73,924.57. If I did it again, I would write a seed script keyed by organization ID from day one. I wasted time running it with an email address instead of an org ID, and the connector returned no data until I seeded the right org.
