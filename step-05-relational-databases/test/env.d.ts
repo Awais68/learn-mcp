@@ -14,5 +14,7 @@
 declare namespace Cloudflare {
   interface Env {
     TEST_MIGRATIONS: import("@cloudflare/vitest-plugin").D1Migration[];
+    /** The disposable Postgres database the sales-tool tests seed. */
+    TEST_DATABASE_URL: string;
   }
 }

@@ -35,7 +35,7 @@ import type { Caller } from "./tenant.ts";
 export const OWNER_ROLE = "owner";
 /** Someone an owner has given administrative rights to. */
 export const ADMIN_ROLE = "admin";
-/** An ordinary rep: their own notes, and nothing about anybody else. */
+/** An ordinary rep: their company's sales data, and no admin tools. */
 export const MEMBER_ROLE = "member";
 
 /**

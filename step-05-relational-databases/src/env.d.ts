@@ -22,4 +22,11 @@ interface __BaseEnv_Env {
    * value breaks sign-in in a way that looks like a client bug.
    */
   BETTER_AUTH_URL: string;
+  /**
+   * Neon Postgres connection string for the business database. The same
+   * value runs the migrations and serves the Worker in this step. In
+   * production it is a Worker secret; locally it lives in `.dev.vars`, and
+   * tests use `TEST_DATABASE_URL` instead so a test can never point at it.
+   */
+  DATABASE_URL: string;
 }

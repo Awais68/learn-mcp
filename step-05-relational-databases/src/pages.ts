@@ -66,7 +66,7 @@ export function loginPage(): Response {
   return page(
     "Sign in",
     `<h1>Sign in to Stockroom</h1>
-<p class="sub">Your notes are private to you and your company.</p>
+<p class="sub">Your company's sales data is private to your company.</p>
 <form id="form">
   <label>Email
     <input type="email" name="email" autocomplete="email" required>
@@ -130,10 +130,9 @@ export function consentPage(): Response {
   return page(
     "Allow access",
     `<h1>Allow access?</h1>
-<p class="sub">An AI app is asking to use Stockroom's notes server as you.</p>
-<p class="scopes">It will be able to read and write <strong>your own notes</strong>,
-inside your company only. It cannot see other people's notes, and it cannot
-see other companies.</p>
+<p class="sub">An AI app is asking to use Stockroom's sales server as you.</p>
+<p class="scopes">It will be able to read <strong>your company's sales data</strong>,
+inside your company only. It cannot see another company's data.</p>
 <p class="error" id="error" role="alert"></p>
 <button class="primary" id="allow">Allow</button>
 <button class="secondary" id="deny">Cancel</button>

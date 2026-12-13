@@ -18,7 +18,7 @@
  * exactly the part a client breaks on.
  */
 
-import { env, SELF } from "cloudflare:test";
+import { applyD1Migrations, env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 /** The origin the tests pretend to be. Must match `BETTER_AUTH_URL`. */
@@ -139,10 +139,23 @@ async function registerClient(name: string): Promise<string> {
  * `clientName` only matters when a test wants two separately registered
  * clients; the default is fine otherwise.
  */
+
+/**
+ * The auth tables exist once per test file. Every `connect` goes through
+ * here, so a test that signs someone in without touching `defaultUser` still
+ * starts from the migrated D1 schema.
+ */
+let authSchema: Promise<void> | undefined;
+async function ensureAuthSchema(): Promise<void> {
+  authSchema ??= applyD1Migrations(env.AUTH_DB, env.TEST_MIGRATIONS);
+  return authSchema;
+}
+
 export async function connect(
   account: Account,
   clientName = "Test MCP Client",
 ): Promise<Connection> {
+  await ensureAuthSchema();
   const cookie = await signIn(account);
   const clientId = await registerClient(clientName);
   const { verifier, challenge } = await pkce();

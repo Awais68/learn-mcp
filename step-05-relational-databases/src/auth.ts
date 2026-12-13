@@ -5,8 +5,7 @@
  * come out of it:
  *
  *   1. **Sign-in.** Email and password, stored in Cloudflare D1. D1 holds
- *      auth data only; the notes stay in Workers KV (and move to Neon in
- *      step 05).
+ *      auth data only; the sales data lives in Neon Postgres from step 05.
  *   2. **An OAuth authorization server.** Claude and ChatGPT do not hold a
  *      password for this server. They run OAuth when the user adds the
  *      connector, and send a token with every request. `mcp()` is Better

@@ -68,7 +68,7 @@ describe("an unauthenticated call", () => {
 
   it("never reaches a tool", async () => {
     const response = await sendUnauthenticated("tools/call", {
-      name: "list_notes",
+      name: "describe_schema",
       arguments: {},
     });
 
@@ -196,11 +196,10 @@ describe("a token from the real OAuth flow", () => {
     const result = await as(connection).call("tools/list");
 
     expect(result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([
-      "create_note",
-      "delete_note",
-      "get_note",
+      "answer_business_question",
+      "compare_designs",
+      "describe_schema",
       "list_company_members",
-      "list_notes",
     ]);
   });
 

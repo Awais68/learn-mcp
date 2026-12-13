@@ -12,3 +12,9 @@ BETTER_AUTH_SECRET=replace-with-output-of-openssl-rand-base64-32
 #   local:      http://localhost:8787
 #   deployed:   https://learn-mcp-step-05.<your-subdomain>.workers.dev
 BETTER_AUTH_URL=http://localhost:8787
+
+# The business database. This one value runs the migrations and serves the
+# Worker in step 05. Use the Neon branch for this step, and keep the
+# connection string out of Git.
+#   postgresql://user:password@host/dbname?sslmode=require
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require

@@ -3,8 +3,8 @@
  *
  * Every test goes through `/mcp` over the wire rather than calling the
  * modules in `src/` directly, because the thing worth testing is the contract
- * a client sees: the tool list, the resource list, the schemas, the
- * structured content and the error codes.
+ * a client sees: the tool list, the schemas, the structured content and the
+ * error codes.
  *
  * From step 05 that contract includes a bearer token. Rather than make every
  * test file run the OAuth flow, this module signs one default user in the
@@ -13,9 +13,10 @@
  * passes their connection to `as()`.
  */
 
-import { applyD1Migrations, env, SELF } from "cloudflare:test";
+import { SELF } from "cloudflare:test";
 
 import { connect, ORIGIN, type Connection } from "./oauth.ts";
+import { seedCompany } from "./db.ts";
 
 export const MCP_URL = `${ORIGIN}/mcp`;
 export const PROTOCOL_VERSION = "2026-07-28";
@@ -25,20 +26,23 @@ let nextId = 1;
 /**
  * The default signed-in user, created once per test file.
  *
- * The D1 migrations are applied here too, because the tables have to exist
- * before anyone can sign up, and every route through this module needs them.
+ * `connect` applies the D1 migrations before sign-up, and this module seeds
+ * the demo sales rows into the user's company after sign-in.
  */
 let defaultConnection: Promise<Connection> | undefined;
 
 export function defaultUser(): Promise<Connection> {
   defaultConnection ??= (async () => {
-    await applyD1Migrations(env.AUTH_DB, env.TEST_MIGRATIONS);
-
-    return connect({
+    const connection = await connect({
       email: "rep@karachifoods.example",
       password: "correct-horse-battery",
       name: "Ayesha the rep",
     });
+
+    // Better Auth creates a fresh company for this test user. Give that
+    // company the demo sales rows, so the tools have something real to read.
+    await seedCompany(connection.orgId, "Karachi Foods Test Co");
+    return connection;
   })();
 
   return defaultConnection;
@@ -80,7 +84,10 @@ export function rpc(
         // protocol version and the client's info in `_meta`.
         _meta: {
           "io.modelcontextprotocol/protocol-version": PROTOCOL_VERSION,
-          "io.modelcontextprotocol/client-info": { name: "notes-test", version: "1.0.0" },
+          "io.modelcontextprotocol/client-info": {
+            name: "sales-test",
+            version: "1.0.0",
+          },
         },
       },
     }),
@@ -149,17 +156,4 @@ export async function sendUnauthenticated(
   params: Record<string, unknown> = {},
 ): Promise<Response> {
   return SELF.fetch(rpc(method, params));
-}
-
-/** Deletes every note, so each test starts from a known store. */
-export async function clearNotes() {
-  for (;;) {
-    const result = await callTool("list_notes", { limit: 50 });
-    const notes: Array<{ id: string }> = result.structuredContent.notes;
-    if (notes.length === 0 && result.structuredContent.nextCursor === null) return;
-    for (const note of notes) {
-      await callTool("delete_note", { id: note.id, confirm: true });
-    }
-    if (result.structuredContent.nextCursor === null) return;
-  }
 }
