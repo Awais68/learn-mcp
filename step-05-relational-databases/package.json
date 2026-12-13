@@ -1,0 +1,33 @@
+{
+  "name": "learn-mcp-step-05",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Step 05: relational databases — Stockroom's notes server behind Better Auth sign-in on D1, with companies (tenants) and roles, and every note scoped to one company and user.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "deploy": "wrangler deploy",
+    "auth:migration": "node --experimental-strip-types scripts/generate-auth-migration.mjs > migrations/0001_better_auth.sql",
+    "typecheck": "wrangler types --strict-vars=false && tsc"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@types/node": "24.19.4",
+    "miniflare": "^5.20261208.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.173.1"
+  }
+}
