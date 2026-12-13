@@ -1,0 +1,26 @@
+# Local secrets for `wrangler dev` go here, as KEY=value lines.
+# Copy this file to .dev.vars and fill in your own values. Never commit
+# .dev.vars itself — the repo's .gitignore keeps it out.
+
+# Signs sessions and the tokens this server issues. Generate your own:
+#   openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-output-of-openssl-rand-base64-32
+
+# This Worker's own public origin, with no trailing slash. Better Auth builds
+# its issuer, redirect and discovery URLs from it, so a wrong value breaks
+# sign-in in a way that looks like a client bug.
+#   local:      http://localhost:8787
+#   deployed:   https://learn-mcp-step-07.<your-subdomain>.workers.dev
+BETTER_AUTH_URL=http://localhost:8787
+
+# The business database. Use the Neon branch for this step. In production
+# the Worker reads this through Hyperdrive, but locally you still need the
+# direct connection string for migrations and local dev.
+#   postgresql://user:password@host/dbname?sslmode=require
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+
+# Disposable database used by npm test. Its database name must end in _test.
+TEST_DATABASE_URL=postgresql://user:password@host/learn_mcp_test?sslmode=require
+
+# Dedicated Neon database for the enterprise tenant. Keep a different project/database.
+ENTERPRISE_DATABASE_URL=postgresql://user:password@host/learn_mcp_enterprise?sslmode=require

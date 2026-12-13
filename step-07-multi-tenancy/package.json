@@ -1,0 +1,43 @@
+{
+  "name": "learn-mcp-step-07",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Step 06: production data tools — Hyperdrive, paginated lists, transactional writes and row-level security on Neon Postgres.",
+  "scripts": {
+    "dev": "cf dev",
+    "test": "vitest run && node scripts/run-node-tests.mjs",
+    "test:watch": "vitest",
+    "deploy": "cf deploy",
+    "auth:migration": "node --experimental-strip-types scripts/generate-auth-migration.mjs > migrations/0001_better_auth.sql",
+    "typecheck": "cf workers types && tsc",
+    "db:migrate": "node --experimental-strip-types scripts/migrate.ts up",
+    "db:migrate:all": "node --experimental-strip-types scripts/migrate-all.ts",
+    "db:status": "node --experimental-strip-types scripts/migrate.ts status",
+    "db:seed": "node --experimental-strip-types scripts/seed-my-company.ts",
+    "seed:my-company": "node --experimental-strip-types scripts/seed-my-company.ts",
+    "test:scripts": "node scripts/run-node-tests.mjs"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "cf": "1.1.0",
+    "miniflare": "^5.20261208.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,9 @@
+.cloudflare/
+node_modules
+.dev.vars
+.dev.vars.*
+
+
+.dev.vars.test
+.cloudflare/
+!.dev.vars.example
