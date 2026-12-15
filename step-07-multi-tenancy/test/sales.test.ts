@@ -18,7 +18,7 @@ const MONEY = /^\d+\.\d{2}$/;
 /* ---------------------------------------------------------------- tool list */
 
 describe("tool list", () => {
-  it("advertises only read-only sales tools plus the role check", async () => {
+  it("advertises sales and company tools with their read/write annotations", async () => {
     const result = await call("tools/list");
     const tools = result.tools as Array<{
       name: string;
@@ -35,15 +35,20 @@ describe("tool list", () => {
       "compare_designs",
       "create_order",
       "describe_schema",
+      "get_company_settings",
       "get_sales_summary",
+      "invite_member",
       "list_company_members",
+      "list_my_companies",
       "list_orders",
+      "remove_member",
+      "update_company_settings",
     ]);
 
-    const readOnlyTools = tools.filter((t) => t.name !== "create_order");
-    for (const tool of readOnlyTools) {
-      expect(tool.annotations?.readOnlyHint).toBe(true);
-      expect(tool.annotations?.destructiveHint ?? false).toBe(false);
+    const writeTools = new Set(["create_order", "invite_member", "remove_member", "update_company_settings"]);
+    for (const tool of tools) {
+      expect(tool.annotations?.readOnlyHint).toBe(!writeTools.has(tool.name));
+      if (!writeTools.has(tool.name)) expect(tool.annotations?.destructiveHint ?? false).toBe(false);
     }
   });
 

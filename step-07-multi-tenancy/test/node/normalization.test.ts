@@ -6,7 +6,7 @@ import test from "node:test";
 import pg from "pg";
 
 import { loadEnvFile } from "../../scripts/env.ts";
-import { runMigrations } from "../../scripts/migrate.ts";
+import { readMigrations, runMigrations } from "../../scripts/migrate.ts";
 
 loadEnvFile(".dev.vars");
 const url = process.env.TEST_DATABASE_URL;
@@ -25,9 +25,10 @@ test("normalized demo counts, revenue, and integrity constraints", async () => {
   await client.connect();
 
   try {
-    assert.deepEqual(await runMigrations(client, "db/migrations"), {
+    const migrationsDir = "db/migrations";
+    assert.deepEqual(await runMigrations(client, migrationsDir), {
       applied: [],
-      skipped: 7,
+      skipped: readMigrations(migrationsDir).length,
     });
     const counts = await client.query<{
       one_nf: number;

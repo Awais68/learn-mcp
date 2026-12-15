@@ -200,9 +200,14 @@ describe("a token from the real OAuth flow", () => {
       "compare_designs",
       "create_order",
       "describe_schema",
+      "get_company_settings",
       "get_sales_summary",
+      "invite_member",
       "list_company_members",
+      "list_my_companies",
       "list_orders",
+      "remove_member",
+      "update_company_settings",
     ]);
   });
 

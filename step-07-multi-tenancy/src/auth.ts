@@ -281,11 +281,9 @@ export async function inviteCompanyMember(
     if (existingMembership) throw new Error("That person is already a member of this company.");
   }
 
-  const id = crypto.randomUUID();
-  await adapter.create({
+  const invitation = await adapter.create<{ id: string }>({
     model: "invitation",
     data: {
-      id,
       organizationId: input.orgId,
       email,
       role: input.role,
@@ -295,7 +293,7 @@ export async function inviteCompanyMember(
       inviterId: input.inviterId,
     },
   });
-  return id;
+  return invitation.id;
 }
 
 export async function removeCompanyMemberByEmail(

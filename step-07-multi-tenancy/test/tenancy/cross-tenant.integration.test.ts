@@ -71,10 +71,10 @@ describe("tenant boundary across shared and dedicated routes", () => {
       await noWhereDb.close();
     }
 
-    const resources = await sharedClient.call("resources/list", {});
-    const prompts = await sharedClient.call("prompts/list", {});
-    expect(resources.resources).toEqual([]);
-    expect(prompts.prompts).toEqual([]);
+    const resources = await sharedClient.send("resources/list", {});
+    const prompts = await sharedClient.send("prompts/list", {});
+    expect(resources.error?.code).toBe(-32601);
+    expect(prompts.error?.code).toBe(-32601);
     const guessedResource = await sharedClient.send("resources/read", {
       uri: `stockroom://org:${dedicated.orgId}/notes/secret`,
     });
@@ -83,7 +83,7 @@ describe("tenant boundary across shared and dedicated routes", () => {
     const tools = await sharedClient.call("tools/list", {});
     for (const tool of tools.tools as Array<{ inputSchema: { properties?: Record<string, unknown> } }>) {
       const input = Object.keys(tool.inputSchema.properties ?? {});
-      expect(input).not.toEqual(expect.arrayContaining(["org_id", "orgId", "user_id", "userId"]));
+      expect(input.filter((key) => ["org_id", "orgId", "user_id", "userId"].includes(key))).toEqual([]);
     }
   });
 

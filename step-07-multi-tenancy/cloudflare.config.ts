@@ -31,23 +31,23 @@ export default defineConfig({
 			BETTER_AUTH_SECRET: bindings.secret(),
 			BETTER_AUTH_URL: bindings.secret(),
 			HYPERDRIVE: bindings.hyperdrive({
-				id: "REPLACE_WITH_STEP_07_HYPERDRIVE_ID",
+				id: "4f09a7727a7c47d6b2ad80aa44862480",
 				dev: {
 					connectionString: localConnectionString,
 				},
 			}),
 			ENTERPRISE_HYPERDRIVE: bindings.hyperdrive({
-				id: "REPLACE_WITH_STEP_07_ENTERPRISE_HYPERDRIVE_ID",
+				id: "226a548366514511923a76f7b0524fe4",
 				dev: {
 					connectionString: localEnterpriseConnectionString,
 				},
 			}),
 			AUTH_DB: bindings.d1({
 				name: "learn-mcp-step-07-auth",
-				id: "REPLACE_WITH_STEP_07_AUTH_D1_ID",
+				id: "bfa809fd-c464-4155-8528-559af63587a3",
 			}),
 			SETTINGS_KV: bindings.kv({
-				id: "REPLACE_WITH_STEP_07_SETTINGS_KV_ID",
+				id: "77448e10a7c54bfeaffb72cc60016be2",
 			}),
 		},
 	},

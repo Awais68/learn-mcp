@@ -46,6 +46,11 @@ describe("company tools", () => {
 
     const key = `org:${admin.orgId}:settings`;
     expect(await env.SETTINGS_KV.get(key, "json")).toEqual(updated.structuredContent);
+
+    const removed = await as(admin).callTool("remove_member", { email: "PHASE4-MEMBER@company.example" });
+    expect(removed.structuredContent).toEqual({ removed: true });
+    const nextRequest = await as(member).send("tools/list");
+    expect(nextRequest.error?.message).toContain("no longer a member");
   });
 
   it("keeps company settings and cache values isolated", async () => {
@@ -106,9 +111,10 @@ describe("company tools", () => {
     const remove = tools.find((tool) => tool.name === "remove_member");
     expect(settings?.annotations?.readOnlyHint).toBe(false);
     expect(remove?.annotations?.destructiveHint).toBe(true);
+    expect(Object.keys(remove?.inputSchema.properties ?? {})).toEqual(["email"]);
     for (const tool of tools) {
       const keys = Object.keys(tool.inputSchema.properties ?? {});
-      expect(keys).not.toEqual(expect.arrayContaining(["org_id", "orgId", "user_id", "userId"]));
+      expect(keys.filter((key) => ["org_id", "orgId", "user_id", "userId"].includes(key))).toEqual([]);
     }
   });
 });

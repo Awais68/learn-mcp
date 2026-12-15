@@ -32,8 +32,8 @@ export const inviteMemberInput = z.object({
   role: z.enum(["member", "admin"]).default("member"),
 });
 
-export const removeMemberInput = z.object({
-  email: z.string().trim().email().max(320),
+export const removeMemberInput = z.strictObject({
+  email: z.string().trim().email().max(320).describe("The email address of the member to remove."),
 });
 
 export const companySettingsOutput = z.object({

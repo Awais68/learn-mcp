@@ -1,6 +1,9 @@
-import { readFileSync } from "node:fs";
+/// <reference types="vite/client" />
+
 import { describe, expect, it } from "vitest";
 
+import indexSource from "../src/index.ts?raw";
+import salesSource from "../src/tools/sales.ts?raw";
 import {
   inviteMemberInput,
   listCompanyMembersInput,
@@ -35,6 +38,13 @@ function schemaPropertyNames(schema: unknown): string[] {
 }
 
 describe("tenant input schema guard", () => {
+  it("accepts a member email and rejects user identifiers for removal", () => {
+    const email = "member@example.test";
+    expect(removeMemberInput.safeParse({ email }).success).toBe(true);
+    expect(removeMemberInput.safeParse({ user_id: "user-1" }).success).toBe(false);
+    expect(removeMemberInput.safeParse({ email, userId: "user-1" }).success).toBe(false);
+  });
+
   it("keeps company and user identifiers out of every tool input", () => {
     const inputs = [
       answerBusinessQuestionInput,
@@ -53,9 +63,9 @@ describe("tenant input schema guard", () => {
   });
 
   it("does not register resources or prompts until they carry tenant context", () => {
-    const source = readFileSync("src/index.ts", "utf8") + readFileSync("src/tools/sales.ts", "utf8");
+    const source = indexSource + salesSource;
     expect(source).not.toMatch(/registerResource\s*\(/);
     expect(source).not.toMatch(/registerPrompt\s*\(/);
-    expect(readFileSync("src/tools/sales.ts", "utf8")).not.toMatch(/\.tier\b|databaseBindingName/);
+    expect(salesSource).not.toMatch(/\.tier\b|databaseBindingName/);
   });
 });

@@ -5,5 +5,4 @@ node_modules
 
 
 .dev.vars.test
-.cloudflare/
 !.dev.vars.example
