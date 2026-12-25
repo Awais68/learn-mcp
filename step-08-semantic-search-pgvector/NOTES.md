@@ -626,3 +626,13 @@ server: cloudflare
 - Connector evidence: `chatGPT.png` (ChatGPT, MCP_STEP_08 connector).
 - Live check in ChatGPT after seeding and embedding the signed-in company: the opened-item return question returned 14 days from `north-commercial`, and the dispatch question returned 2 business days from `north-fulfillment`.
 - Fix applied for the earlier "no indexed documents" answer: the signed-in Better Auth org had no rows in Postgres, so I ran `seed:my-company` for that org and embedded 25 products and 2 policies under it. `scripts/embed.mjs` now accepts `EMBED_POLICY_TENANT` to choose the policy set for non-demo orgs.
+
+## Client note
+
+Claude was not tested because I do not have a Claude plan that supports custom connectors (free version). The connector was tested only in ChatGPT; evidence is `chatGPT.png`. The first-time purchaser question also returned the expected 10 percent answer on retry, after an earlier authorization error that went away once I reconnected the connector.
+
+## Reflection (final)
+
+1. Semantic search only works if the signed-in organization has its own rows and embeddings. My Better Auth org was empty in Postgres, so the tool correctly said it had no indexed documents until I seeded and embedded that org.
+2. Passing tests and evals (Recall@3, abstentions, zero cross-tenant leaks) did not prove the live deployment worked. The real check was a live ChatGPT call, which also showed the tenant mismatch.
+3. Row-level security and per-org tenant mapping make the answers safe, but they also hide data silently. When results are empty, I should check the org id mapping first.
