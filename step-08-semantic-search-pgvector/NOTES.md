@@ -607,3 +607,22 @@ This secret-generation block is for the **first** deployment. Later deployments 
 5. Record the actual `/mcp` URL on the first line of these notes. A fresh D1 has no step-07 users or memberships: sign up, create/link the intended companies and configure their tenant routes, then sign in again in Claude and ChatGPT. Verify both searches, admin-only ingestion, citations/abstention and cross-tenant isolation; save `claude.png`, `chatgpt.png` and the defence recording link. Deployment and these client checks remain pending.
 
 Command references: [Hyperdrive CLI](https://developers.cloudflare.com/hyperdrive/reference/cli-commands/), [D1 CLI](https://developers.cloudflare.com/d1/cli-commands/). Deployment/secrets flags were also checked against the installed `cf@1.1.0` CLI help.
+
+## Submission evidence — final (2026-12-26)
+
+- Deployed MCP URL: https://learn-mcp-step-08.asnexatechnologies.workers.dev/mcp
+- Unauthenticated smoke test: `curl -i <url> -X POST -H "content-type: application/json" -d '{}'`
+
+```text
+HTTP/2 401
+content-type: application/json
+www-authenticate: Bearer resource_metadata="https://learn-mcp-step-08.asnexatechnologies.workers.dev/.well-known/oauth-protected-resource/mcp", scope="mcp"
+access-control-expose-headers: WWW-Authenticate
+server: cloudflare
+
+{"jsonrpc":"2.0","error":{"code":-32000,"message":"missing authorization header"},"id":null}
+```
+
+- Connector evidence: `chatGPT.png` (ChatGPT, MCP_STEP_08 connector).
+- Live check in ChatGPT after seeding and embedding the signed-in company: the opened-item return question returned 14 days from `north-commercial`, and the dispatch question returned 2 business days from `north-fulfillment`.
+- Fix applied for the earlier "no indexed documents" answer: the signed-in Better Auth org had no rows in Postgres, so I ran `seed:my-company` for that org and embedded 25 products and 2 policies under it. `scripts/embed.mjs` now accepts `EMBED_POLICY_TENANT` to choose the policy set for non-demo orgs.
