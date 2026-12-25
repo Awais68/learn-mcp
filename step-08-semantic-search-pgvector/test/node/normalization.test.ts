@@ -6,9 +6,10 @@ import test from "node:test";
 import pg from "pg";
 
 import { loadEnvFile } from "../../scripts/env.ts";
+import { connectWithRetry } from "./retry-connect.ts";
 import { readMigrations, runMigrations } from "../../scripts/migrate.ts";
 
-loadEnvFile(".dev.vars");
+loadEnvFile(".env.test");
 const url = process.env.TEST_DATABASE_URL;
 if (url === undefined || url.trim() === "") {
   throw new Error("TEST_DATABASE_URL is required for normalization tests.");
@@ -22,7 +23,7 @@ test("normalized demo counts, revenue, and integrity constraints", async () => {
   client.on("error", (error: Error & { code?: string }) => {
     console.error("Normalization test database error", { code: error.code });
   });
-  await client.connect();
+  await connectWithRetry(() => client.connect());
 
   try {
     const migrationsDir = "db/migrations";
@@ -95,7 +96,7 @@ test("normalized demo counts, revenue, and integrity constraints", async () => {
       "--org-id",
       targetOrg,
       "--env-file",
-      ".dev.vars",
+      ".env.test",
     ];
     const seedEnv = { ...process.env, DATABASE_URL: url };
     await assert.rejects(

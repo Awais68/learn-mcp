@@ -9,12 +9,13 @@ coverage/
 .cloudflare/
 
 # Secrets: never commit these (your fork is public)
-.dev.vars
-.dev.vars.*
+.dev.vars*
 !.dev.vars.example
 .env
 .env.*
 !.env.example
+!.env.test.example
+*.local
 
 # OS and editor clutter
 .DS_Store

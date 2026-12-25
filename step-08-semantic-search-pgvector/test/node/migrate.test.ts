@@ -19,6 +19,7 @@ import pg from "pg";
 
 import { readMigrations, runMigrations } from "../../scripts/migrate.ts";
 import { loadEnvFile } from "../../scripts/env.ts";
+import { connectWithRetry } from "./retry-connect.ts";
 
 loadEnvFile(".dev.vars");
 const baseUrl = process.env.TEST_DATABASE_URL;
@@ -42,7 +43,7 @@ async function createDatabase(name: string): Promise<pg.Client | undefined> {
   admin.on("error", (error: Error & { code?: string }) => {
     console.error("Migration test connection error", { code: error.code });
   });
-  await admin.connect();
+  await connectWithRetry(() => admin.connect());
 
   try {
     await admin.query(`CREATE DATABASE "${name}"`);
@@ -61,7 +62,7 @@ async function createDatabase(name: string): Promise<pg.Client | undefined> {
   client.on("error", (error: Error & { code?: string }) => {
     console.error("Migration test connection error", { code: error.code });
   });
-  await client.connect();
+  await connectWithRetry(() => client.connect());
   return client;
 }
 
@@ -72,7 +73,7 @@ async function dropDatabase(name: string): Promise<void> {
   admin.on("error", (error: Error & { code?: string }) => {
     console.error("Migration test connection error", { code: error.code });
   });
-  await admin.connect();
+  await connectWithRetry(() => admin.connect());
   await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
   await admin.end();
 }

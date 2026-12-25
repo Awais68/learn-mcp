@@ -31,10 +31,12 @@ describe("tool list", () => {
     }>;
 
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "add_policy_document",
       "answer_business_question",
       "compare_designs",
       "create_order",
       "describe_schema",
+      "find_products",
       "get_company_settings",
       "get_sales_summary",
       "invite_member",
@@ -42,10 +44,11 @@ describe("tool list", () => {
       "list_my_companies",
       "list_orders",
       "remove_member",
+      "search_sales_policy",
       "update_company_settings",
     ]);
 
-    const writeTools = new Set(["create_order", "invite_member", "remove_member", "update_company_settings"]);
+    const writeTools = new Set(["create_order", "invite_member", "remove_member", "update_company_settings", "add_policy_document"]);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(!writeTools.has(tool.name));
       if (!writeTools.has(tool.name)) expect(tool.annotations?.destructiveHint ?? false).toBe(false);

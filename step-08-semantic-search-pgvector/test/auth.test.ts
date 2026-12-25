@@ -196,10 +196,12 @@ describe("a token from the real OAuth flow", () => {
     const result = await as(connection).call("tools/list");
 
     expect(result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([
+      "add_policy_document",
       "answer_business_question",
       "compare_designs",
       "create_order",
       "describe_schema",
+      "find_products",
       "get_company_settings",
       "get_sales_summary",
       "invite_member",
@@ -207,6 +209,7 @@ describe("a token from the real OAuth flow", () => {
       "list_my_companies",
       "list_orders",
       "remove_member",
+      "search_sales_policy",
       "update_company_settings",
     ]);
   });

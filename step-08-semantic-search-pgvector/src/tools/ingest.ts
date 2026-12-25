@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -15,8 +15,7 @@ export const ingestDocumentInput = z.object({
   content: z.string().min(1).max(200_000),
 });
 
-export async function ingestDocument(
-  db: RequestDatabase,
+export async function addPolicyDocument(  db: RequestDatabase,
   ai: WorkersAI,
   caller: Caller,
   input: z.infer<typeof ingestDocumentInput>,
@@ -33,21 +32,21 @@ export async function ingestDocument(
 
   await db.forTenant(caller.orgId, async (tx) => {
     await tx.query(
-      `INSERT INTO public.documents (org_id, document_id, title, source, content_hash)
+      `INSERT INTO public.policy_documents (org_id, document_id, title, source, content_hash)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (org_id, document_id) DO UPDATE SET
          title = EXCLUDED.title, source = EXCLUDED.source,
          content_hash = EXCLUDED.content_hash, updated_at = now()`,
       [caller.orgId, input.documentId, input.title, input.source, hash],
     );
-    await tx.query("DELETE FROM public.chunks WHERE org_id = $1 AND document_id = $2", [caller.orgId, input.documentId]);
+    await tx.query("DELETE FROM public.policy_passages WHERE org_id = $1 AND document_id = $2", [caller.orgId, input.documentId]);
     for (let index = 0; index < chunks.length; index++) {
       const chunk = chunks[index]!;
       await tx.query(
-        `INSERT INTO public.chunks
+        `INSERT INTO public.policy_passages
            (org_id, chunk_id, document_id, ordinal, line_start, line_end, content, embedding, embedding_model_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8::vector, $9)`,
-        [caller.orgId, randomUUID(), input.documentId, chunk.ordinal, chunk.lineStart, chunk.lineEnd,
+        [caller.orgId, createHash("sha256").update(JSON.stringify([input.documentId, index, hash])).digest("hex"), input.documentId, chunk.ordinal, chunk.lineStart, chunk.lineEnd,
           chunk.content, `[${vectors[index]!.join(",")}]`, EMBEDDING_MODEL_ID],
       );
     }
@@ -55,19 +54,19 @@ export async function ingestDocument(
   return { documentId: input.documentId, chunkCount: chunks.length };
 }
 
-export function registerIngestTool(server: McpServer, db: RequestDatabase, ai: WorkersAI, caller: Caller): void {
+export function registerAddPolicyDocumentTool(server: McpServer, db: RequestDatabase, ai: WorkersAI, caller: Caller): void {
   server.registerTool(
-    "ingest_document",
+    "add_policy_document",
     {
-      title: "Add or replace a company document",
-      description: "Indexes a policy or reference document for semantic search in your signed-in company. Owners and admins only. Reusing a document ID replaces its existing chunks. The company is taken from your verified connection.",
+      title: "Add or replace a policy document",
+      description: "Indexes a policy or reference document for semantic search in your signed-in company. Owners and admins only. Reusing a document ID replaces its existing passages. The company is taken from your verified connection.",
       inputSchema: ingestDocumentInput,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async (input) => {
       try {
-        const result = await ingestDocument(db, ai, caller, input);
-        return { content: [{ type: "text", text: `Indexed ${result.chunkCount} chunks for document ${result.documentId}.` }], structuredContent: result };
+        const result = await addPolicyDocument(db, ai, caller, input);
+        return { content: [{ type: "text", text: `Indexed ${result.chunkCount} passages for document ${result.documentId}.` }], structuredContent: result };
       } catch (error) {
         return { isError: true, content: [{ type: "text", text: error instanceof Error ? error.message : "Document indexing failed." }] };
       }

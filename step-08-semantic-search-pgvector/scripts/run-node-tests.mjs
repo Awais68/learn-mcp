@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 
 import { loadEnvFile } from "./env.ts";
 
-loadEnvFile(".dev.vars");
+loadEnvFile(".env.test");
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 let hasDisposableTestDatabase = false;

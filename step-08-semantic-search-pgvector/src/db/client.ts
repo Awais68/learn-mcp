@@ -86,12 +86,6 @@ export class RequestDatabase {
 
     try {
       await client.connect();
-      if (this.#dropPrivileges) {
-        // Drop to the least-privilege connector role so RLS policies are
-        // enforced. The owner role (used by migrations and the test harness)
-        // has BYPASSRLS; the connector does not.
-        await client.query("SET ROLE stockroom_connector");
-      }
     } catch (error) {
       this.#client = undefined;
       await client.end().catch(() => {});
@@ -114,6 +108,11 @@ export class RequestDatabase {
   async forTenant<T>(orgId: string, fn: (db: RequestDatabase) => Promise<T>): Promise<T> {
     await this.query("BEGIN");
     try {
+      if (this.#dropPrivileges) {
+        // Role changes stay inside this transaction and cannot survive a
+        // pooled connection being reused by another request.
+        await this.query("SET LOCAL ROLE stockroom_connector");
+      }
       await this.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
       const result = await fn(this);
       await this.query("COMMIT");
@@ -130,10 +129,18 @@ export class RequestDatabase {
     const client = this.#client;
     this.#client = undefined;
     if (client === undefined) return;
-
-    await client.end().catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error("Business database close failed", { message });
-    });
+    try {
+      // End any transaction left by an interrupted request before resetting
+      // session state; RESET ROLE cannot run in an aborted transaction.
+      await client.query("ROLLBACK").catch(() => {});
+      // One round trip keeps pooler cleanup cheap while clearing both role
+      // and session settings before this connection is returned.
+      await client.query("RESET ROLE; RESET ALL").catch(() => {});
+    } finally {
+      await client.end().catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Business database close failed", { message });
+      });
+    }
   }
 }

@@ -53,8 +53,8 @@
 ## Neon branch
 
 - Branch: `step-06` (ID: `br-broad-dew-be5cegcx`)
-- Hyperdrive now connects directly to `ep-young-mode-beol04mh.c-9.us-east-2.aws.neon.tech` (`neondb`, `stockroom_connector`); caching is disabled
-- The earlier Hyperdrive origin `ep-withered-unit-beq8wump.c-9.us-east-2.aws.neon.tech` was the wrong, empty database. The mismatch was corrected after confirming the intended branch has 126 orders for the tenant under test
+- Hyperdrive current endpoint: `<NEON_ENDPOINT_PLACEHOLDER>`
+- Previous Hyperdrive endpoint: `<NEON_ENDPOINT_PLACEHOLDER>`
 - Migrations applied: 0001 through 0006; connector grants are recorded in 0007
 
 ### Lesson 19.10 gap checks

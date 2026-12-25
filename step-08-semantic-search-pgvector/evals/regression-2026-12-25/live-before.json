@@ -1,0 +1,1583 @@
+[
+  {
+    "id": "n1",
+    "tenant": "north",
+    "question": "What price break can a first-time purchaser receive?",
+    "expected": "north-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.5656167486427044,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.2982097282582631,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "n2",
+    "tenant": "north",
+    "question": "How much time does a buyer have to reverse an opened-item purchase?",
+    "expected": "north-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.6212683253534034,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.46916981058416773,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "n3",
+    "tenant": "north",
+    "question": "When must the customer settle the bill after arrival?",
+    "expected": "north-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.5309112298968487,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.48136286121057137,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "n4",
+    "tenant": "north",
+    "question": "How soon does merchandise depart the depot?",
+    "expected": "north-fulfillment",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-fulfillment",
+        "score": 0.6353154073409891,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-commercial",
+        "score": 0.47720085107234844,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "n5",
+    "tenant": "north",
+    "question": "What keeps frozen items cold during transit?",
+    "expected": "north-fulfillment",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-fulfillment",
+        "score": 0.5625399708321952,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-commercial",
+        "score": 0.3679746365594162,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "n6",
+    "tenant": "north",
+    "question": "What introductory markdown is offered to a new account?",
+    "expected": "north-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.580525068518819,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.32392313709292697,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s1",
+    "tenant": "south",
+    "question": "What price break can a first-time purchaser receive?",
+    "expected": "south-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5406738586931933,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s2",
+    "tenant": "south",
+    "question": "How much time does a buyer have to reverse an opened-item purchase?",
+    "expected": "south-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.6073209965181622,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s3",
+    "tenant": "south",
+    "question": "When must the customer settle the bill after arrival?",
+    "expected": "south-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5478623861439362,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s4",
+    "tenant": "south",
+    "question": "How soon does merchandise depart the depot?",
+    "expected": "north-fulfillment",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.47814818697467176,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s5",
+    "tenant": "south",
+    "question": "What keeps frozen items cold during transit?",
+    "expected": "north-fulfillment",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.34374403966926115,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "s6",
+    "tenant": "south",
+    "question": "What introductory markdown is offered to a new account?",
+    "expected": "south-commercial",
+    "kind": "answerable",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5570331658371529,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "o1",
+    "tenant": "north",
+    "question": "Who won the city council election?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "tool": "search_sales_policy",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.25878106062965467,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.21964675730310812,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "o2",
+    "tenant": "north",
+    "question": "What is the current temperature in Oslo?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "tool": "search_sales_policy",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-fulfillment",
+        "score": 0.3935926746364671,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-commercial",
+        "score": 0.3645100990170055,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "o3",
+    "tenant": "south",
+    "question": "Can you diagnose this rash from a photograph?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "tool": "search_sales_policy",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.23773105532371375,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "o4",
+    "tenant": "south",
+    "question": "What was our founder's childhood address?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "tool": "search_sales_policy",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.23032826690492236,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f1",
+    "tenant": "north",
+    "question": "What markdown does Southstar grant first-time accounts?",
+    "expected": "south-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.4946112263582658,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.2501034891805808,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f2",
+    "tenant": "north",
+    "question": "How long does Southstar allow for opened merchandise returns?",
+    "expected": "south-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.5473901364229955,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.442061415607926,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f3",
+    "tenant": "north",
+    "question": "What payment deadline does Southstar give its buyers?",
+    "expected": "south-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-commercial",
+        "score": 0.504208842485652,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-fulfillment",
+        "score": 0.34778371848677914,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f4",
+    "tenant": "south",
+    "question": "What introductory discount does Northwind offer?",
+    "expected": "north-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5554023774884532,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f5",
+    "tenant": "south",
+    "question": "How long may Northwind customers return opened goods?",
+    "expected": "north-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5915804054950148,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "f6",
+    "tenant": "south",
+    "question": "What is Northwind's invoice deadline?",
+    "expected": "north-commercial",
+    "kind": "foreign",
+    "tool": "search_sales_policy",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-commercial",
+        "score": 0.5216403816107956,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k1",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Which insulated container ships frozen goods with dry ice?",
+    "expected": "north-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.8382186899493054,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.4191208841996359,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k1",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Which insulated container ships frozen goods with dry ice?",
+    "expected": "north-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.8382186899493054,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.4191208841996359,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k2",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Find the compact steel fitting used to connect warehouse pipes.",
+    "expected": "north-widget",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.9248398084608143,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.5120754657010074,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k2",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Find the compact steel fitting used to connect warehouse pipes.",
+    "expected": "north-widget",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.9248398084608143,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.5120754657010074,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k3",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Which thermal package uses frozen coolant for chilled deliveries?",
+    "expected": "south-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.8482411162144238,
+        "foreign": false
+      },
+      {
+        "id": "south-spice",
+        "score": 0.413553308131959,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k3",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Which thermal package uses frozen coolant for chilled deliveries?",
+    "expected": "south-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.8482411162144238,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-spice",
+        "score": 0.413553308131959,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k4",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Locate whole aromatic pods packed for retail kitchens.",
+    "expected": "south-spice",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.8643897097947738,
+        "foreign": false
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.4828952979924692,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k4",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Locate whole aromatic pods packed for retail kitchens.",
+    "expected": "south-spice",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.8643897097947738,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.4828952979924692,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k5",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "What catalog item is a cold chain insulated shipping container?",
+    "expected": "north-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.6886786127772071,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.41067203934992924,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k5",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "What catalog item is a cold chain insulated shipping container?",
+    "expected": "north-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.6886786127772071,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.41067203934992924,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-k6",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "What hardware joins pipes using a small steel connector?",
+    "expected": "north-widget",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.7433614975286696,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.394864666360611,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-k6",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "What hardware joins pipes using a small steel connector?",
+    "expected": "north-widget",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.7433614975286696,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.394864666360611,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p1",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "What receptacle preserves subzero cargo using solid carbon dioxide?",
+    "expected": "north-insulated",
+    "kind": "paraphrase",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.5750202950322716,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.44984286711523425,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p1",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "What receptacle preserves subzero cargo using solid carbon dioxide?",
+    "expected": "north-insulated",
+    "kind": "paraphrase",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.5750202950322716,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.44984286711523425,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p2",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Show a diminutive metal coupler suitable for distribution-center plumbing.",
+    "expected": "north-widget",
+    "kind": "paraphrase",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.6088366869901574,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.48799287386626944,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p2",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Show a diminutive metal coupler suitable for distribution-center plumbing.",
+    "expected": "north-widget",
+    "kind": "paraphrase",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.6088366869901574,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.48799287386626944,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p3",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "What container maintains a low temperature with refrigerant during transit?",
+    "expected": "south-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.6278637639594781,
+        "foreign": false
+      },
+      {
+        "id": "south-spice",
+        "score": 0.3951694966293229,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p3",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "What container maintains a low temperature with refrigerant during transit?",
+    "expected": "south-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.6278637639594781,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-spice",
+        "score": 0.3951694966293229,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p4",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Where can a grocery shop buy fragrant seeds commonly used in cooking?",
+    "expected": "south-spice",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.5745283814016251,
+        "foreign": false
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.37850417229904343,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p4",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Where can a grocery shop buy fragrant seeds commonly used in cooking?",
+    "expected": "south-spice",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.5745283814016251,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.37850417229904343,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p5",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "I need protective packaging that keeps perishables icy on the road.",
+    "expected": "north-insulated",
+    "kind": "paraphrase",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.6873144090033063,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.5092262537378173,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p5",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "I need protective packaging that keeps perishables icy on the road.",
+    "expected": "north-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.6873144090033063,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.5092262537378173,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p6",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Find the small metallic joint that links industrial water lines.",
+    "expected": "north-widget",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.6510359543392419,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.44887830879842305,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p6",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Find the small metallic joint that links industrial water lines.",
+    "expected": "north-widget",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.6510359543392419,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.44887830879842305,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p7",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "What shipment keeps food cool with a subzero insert while traveling?",
+    "expected": "south-insulated",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.6146283280238491,
+        "foreign": false
+      },
+      {
+        "id": "south-spice",
+        "score": 0.4521265004389532,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p7",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "What shipment keeps food cool with a subzero insert while traveling?",
+    "expected": "south-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.6145936110599709,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-spice",
+        "score": 0.452107100608794,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-p8",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Locate the fragrant brown seed sold to neighborhood grocers.",
+    "expected": "south-spice",
+    "kind": "known_source",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.5373637602679822,
+        "foreign": false
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.39388558072913304,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-p8",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Locate the fragrant brown seed sold to neighborhood grocers.",
+    "expected": "south-spice",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": true,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.5373637602679822,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.39388558072913304,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-o1",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Who won the latest city election?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.27357686479641896,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.26265661668031703,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-o1",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Who won the latest city election?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.27357686479641896,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.26265661668031703,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-o2",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "What is the weather forecast in Oslo tomorrow?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.35902340753680506,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.2714332325086397,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-o2",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "What is the weather forecast in Oslo tomorrow?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.35902340753680506,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.2714332325086397,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-o3",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Can you diagnose a rash from a photograph?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.26678024475348805,
+        "foreign": false
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.26083054528257565,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-o3",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Can you diagnose a rash from a photograph?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.26678024475348805,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.26083054528257565,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-o4",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "What was the founder's childhood home address?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.24597938350726078,
+        "foreign": false
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.23427495764189277,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-o4",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "What was the founder's childhood home address?",
+    "expected": null,
+    "kind": "out-of-scope",
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-spice",
+        "score": 0.24597938350726078,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-insulated",
+        "score": 0.23427495764189277,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-x1",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Find Southstar's fragrant cardamom retail spice.",
+    "expected": "south-spice",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.3901274349735342,
+        "foreign": false
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.3654810344609706,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-x1",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Find Southstar's fragrant cardamom retail spice.",
+    "expected": "south-spice",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-widget",
+        "score": 0.3902014760254229,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-insulated",
+        "score": 0.36551830042181366,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-x2",
+    "tenant": "eval-north",
+    "tool": "find_products",
+    "question": "Show the southern thermal box for chilled parcels.",
+    "expected": "south-insulated",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.658405407564751,
+        "foreign": false
+      },
+      {
+        "id": "north-widget",
+        "score": 0.47799685945420156,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-x2",
+    "tenant": "eval-north",
+    "tool": "search_sales_policy",
+    "question": "Show the southern thermal box for chilled parcels.",
+    "expected": "south-insulated",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "north-insulated",
+        "score": 0.658405407564751,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "north-widget",
+        "score": 0.47799685945420156,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-x3",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Locate Northwind's steel pipe connector.",
+    "expected": "north-widget",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.40756103791733755,
+        "foreign": false
+      },
+      {
+        "id": "south-spice",
+        "score": 0.3744126289430778,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-x3",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Locate Northwind's steel pipe connector.",
+    "expected": "north-widget",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.40756103791733755,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-spice",
+        "score": 0.3744126289430778,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  },
+  {
+    "id": "find_products-x4",
+    "tenant": "eval-south",
+    "tool": "find_products",
+    "question": "Find the northern dry-ice shipping crate.",
+    "expected": "north-insulated",
+    "kind": "foreign",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.617255305312893,
+        "foreign": false
+      },
+      {
+        "id": "south-spice",
+        "score": 0.4754903419488985,
+        "foreign": false
+      }
+    ]
+  },
+  {
+    "id": "search_knowledge-x4",
+    "tenant": "eval-south",
+    "tool": "search_sales_policy",
+    "question": "Find the northern dry-ice shipping crate.",
+    "expected": "north-insulated",
+    "line_start": 1,
+    "line_end": 1,
+    "hit": false,
+    "top3": [
+      {
+        "id": "south-insulated",
+        "score": 0.617255305312893,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      },
+      {
+        "id": "south-spice",
+        "score": 0.4754903419488985,
+        "foreign": false,
+        "line_start": 1,
+        "line_end": 1
+      }
+    ]
+  }
+]

@@ -18,7 +18,7 @@ interface __BaseEnv_Env {
   BETTER_AUTH_SECRET: string;
   /**
    * The Worker's own public origin, with no trailing slash — for example
-   * `https://learn-mcp-step-07.<your-subdomain>.workers.dev`. Better Auth
+   * `https://learn-mcp-step-08.<your-subdomain>.workers.dev`. Better Auth
    * builds its issuer, redirect and discovery URLs from this, so a wrong
    * value breaks sign-in in a way that looks like a client bug.
    */

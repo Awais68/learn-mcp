@@ -18,6 +18,8 @@ try {
 	if (enterprise) localEnterpriseConnectionString = enterprise;
 }
 
+// Replace the step-08 resource IDs below before deploying; see NOTES.md.
+// Never reuse step-07 IDs: those resources must remain independent.
 export default defineConfig({
 	worker: {
 		name: "learn-mcp-step-08",
@@ -32,23 +34,23 @@ export default defineConfig({
 			BETTER_AUTH_SECRET: bindings.secret(),
 			BETTER_AUTH_URL: bindings.secret(),
 			HYPERDRIVE: bindings.hyperdrive({
-				id: "4f09a7727a7c47d6b2ad80aa44862480",
+				id: "a6361a3789884a148ab0182bdf2bae47",
 				dev: {
 					connectionString: localConnectionString,
 				},
 			}),
 			ENTERPRISE_HYPERDRIVE: bindings.hyperdrive({
-				id: "226a548366514511923a76f7b0524fe4",
+				id: "7a1d7531ce1744e18863695bb09cb194",
 				dev: {
 					connectionString: localEnterpriseConnectionString,
 				},
 			}),
 			AUTH_DB: bindings.d1({
-				name: "learn-mcp-step-07-auth",
-				id: "bfa809fd-c464-4155-8528-559af63587a3",
+				name: "learn-mcp-step-08-auth",
+				id: "2744bb96-8c5d-4a19-9d32-4ea228928c8a",
 			}),
 			SETTINGS_KV: bindings.kv({
-				id: "77448e10a7c54bfeaffb72cc60016be2",
+				id: "8988bd5f369443b683d5f13ce074e744",
 			}),
 		},
 	},

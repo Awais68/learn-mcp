@@ -5,6 +5,7 @@ import test from "node:test";
 import pg from "pg";
 
 import { databaseUrl, loadEnvFile } from "../../scripts/env.ts";
+import { connectWithRetry } from "./retry-connect.ts";
 
 loadEnvFile(".dev.vars");
 
@@ -16,7 +17,7 @@ test("connects to the test database and runs SELECT 1", async () => {
   });
 
   try {
-    await client.connect();
+    await connectWithRetry(() => client.connect());
     const result = await client.query<{ value: number }>("SELECT 1 AS value");
     assert.equal(result.rows[0]?.value, 1);
   } finally {

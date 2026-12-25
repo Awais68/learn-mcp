@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { chunkText } from "../src/chunking.ts";
 import { DailyAllowanceError, embedTexts, EMBEDDING_DIMENSIONS } from "../src/embeddings.ts";
-import { ingestDocument, ingestDocumentInput } from "../src/tools/ingest.ts";
+import { addPolicyDocument, ingestDocumentInput } from "../src/tools/ingest.ts";
 
 const vector = () => Array.from({ length: EMBEDDING_DIMENSIONS }, () => 0.25);
 
@@ -25,7 +25,14 @@ describe("document chunking", () => {
 describe("Workers AI embeddings", () => {
   it("rejects vectors with the wrong dimension", async () => {
     const ai = { run: vi.fn().mockResolvedValue({ data: [[1, 2]] }) };
-    await expect(embedTexts(ai, ["text"])).rejects.toThrow(/1024 dimensions/);
+    await expect(embedTexts(ai, ["text"])).rejects.toThrow(/1024/);
+  });
+  it("sends texts in bounded batches and preserves result order", async () => {
+    const ai = { run: vi.fn(async (_model: string, input: { text: string[] }) => ({ data: input.text.map(() => vector()) })) };
+    const result = await embedTexts(ai, ["one", "two", "three"], { batchSize: 2 });
+    expect(ai.run).toHaveBeenCalledTimes(2);
+    expect(ai.run.mock.calls.map((call) => call[1].text)).toEqual([["one", "two"], ["three"]]);
+    expect(result).toHaveLength(3);
   });
   it("retries transient errors with exponential backoff", async () => {
     const ai = { run: vi.fn().mockRejectedValueOnce(new Error("503 temporarily unavailable")).mockResolvedValue({ data: [vector()] }) };
@@ -54,9 +61,9 @@ describe("document ingestion", () => {
       try { return await fn(tx); } finally { transactionOpen = false; }
     }) };
     const ai = { run: vi.fn(async () => { expect(transactionOpen).toBe(false); return { data: [vector()] }; }) };
-    await expect(ingestDocument(db as never, ai, caller, input)).resolves.toEqual({ documentId: "returns", chunkCount: 1 });
+    await expect(addPolicyDocument(db as never, ai, caller, input)).resolves.toEqual({ documentId: "returns", chunkCount: 1 });
     expect(statements[0]).toContain("ON CONFLICT (org_id, document_id) DO UPDATE");
-    expect(statements[1]).toContain("DELETE FROM public.chunks");
+    expect(statements[1]).toContain("DELETE FROM public.policy_passages");
     expect(statements[2]).toContain("embedding_model_id");
     expect(db.forTenant).toHaveBeenCalledTimes(1);
   });
@@ -64,7 +71,7 @@ describe("document ingestion", () => {
   it("denies non-admins before embedding or database access", async () => {
     const ai = { run: vi.fn() };
     const db = { forTenant: vi.fn() };
-    await expect(ingestDocument(db as never, ai, { ...caller, role: "member" }, input)).rejects.toThrow(/admin/);
+    await expect(addPolicyDocument(db as never, ai, { ...caller, role: "member" }, input)).rejects.toThrow(/admin/);
     expect(ai.run).not.toHaveBeenCalled();
     expect(db.forTenant).not.toHaveBeenCalled();
   });

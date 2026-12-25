@@ -64,7 +64,7 @@ try {
   // id alone so the outcome depends on forced RLS, not an app-side tenant filter.
   const ownTenant = await inReadOnlyConnectorTransaction(orgId, () =>
     client.query(
-      "SELECT org_id FROM public.documents WHERE document_id = $1",
+      "SELECT org_id FROM public.policy_documents WHERE document_id = $1",
       [documentId],
     ),
   );
@@ -75,7 +75,7 @@ try {
   assert.ok(ownTenant.rows.every((row) => row.org_id === orgId));
   const ownChunks = await inReadOnlyConnectorTransaction(orgId, () =>
     client.query(
-      "SELECT org_id FROM public.chunks WHERE document_id = $1",
+      "SELECT org_id FROM public.policy_passages WHERE document_id = $1",
       [documentId],
     ),
   );
@@ -89,11 +89,11 @@ try {
   const missingTenant = await inReadOnlyConnectorTransaction(null, () =>
     Promise.all([
       client.query(
-        "SELECT org_id FROM public.documents WHERE document_id = $1",
+        "SELECT org_id FROM public.policy_documents WHERE document_id = $1",
         [documentId],
       ),
       client.query(
-        "SELECT org_id FROM public.chunks WHERE document_id = $1",
+        "SELECT org_id FROM public.policy_passages WHERE document_id = $1",
         [documentId],
       ),
     ]),
@@ -108,11 +108,11 @@ try {
     () =>
       Promise.all([
         client.query(
-          "SELECT org_id FROM public.documents WHERE document_id = $1",
+          "SELECT org_id FROM public.policy_documents WHERE document_id = $1",
           [documentId],
         ),
         client.query(
-          "SELECT org_id FROM public.chunks WHERE document_id = $1",
+          "SELECT org_id FROM public.policy_passages WHERE document_id = $1",
           [documentId],
         ),
       ]),

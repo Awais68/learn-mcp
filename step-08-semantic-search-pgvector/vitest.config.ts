@@ -6,7 +6,7 @@ import { loadEnvFile } from "./scripts/env.ts";
 // The test database is a disposable local Postgres (or a Neon `_test`
 // branch). Loading it here, in Node, makes the URL available both to the
 // global setup and to the Worker's `DATABASE_URL` binding below.
-loadEnvFile(".dev.vars");
+loadEnvFile(".env.test");
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 function isDisposableTestDatabase(value: string | undefined): value is string {
   if (value === undefined || value.trim() === "") return false;
@@ -31,6 +31,7 @@ const migrations = hasTestDatabase
 const integrationConfig = defineConfig({
   test: {
     globalSetup: ["test/global-setup.ts"],
+    fileParallelism: false,
     testTimeout: 60_000,
     // Migration-runner tests use Node's test runner and a throwaway database;
     // `npm test` runs them after Vitest.
@@ -39,6 +40,8 @@ const integrationConfig = defineConfig({
   plugins: [
     cloudflareTest({
       config: true,
+      // Tests inject AI mocks; do not open a remote Workers AI session.
+      remoteBindings: false,
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: migrations,
@@ -70,6 +73,8 @@ const unitConfig = defineConfig({
       "test/tenancy/unit.test.ts",
       "test/config.test.ts",
       "test/db-skip.test.ts",
+      "test/semantic-search.test.ts",
+      "test/semantic-search-extra.test.ts",
     ],
     environment: "node",
     testTimeout: 10_000,

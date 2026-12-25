@@ -12,6 +12,7 @@ import { after, before, describe, it } from "node:test";
 import pg from "pg";
 
 import { databaseUrl, loadEnvFile } from "../../scripts/env.ts";
+import { connectWithRetry } from "./retry-connect.ts";
 
 loadEnvFile(".dev.vars");
 
@@ -49,7 +50,7 @@ before(async () => {
   client.on("error", (error: Error & { code?: string }) => {
     console.error("RLS test connection error", { code: error.code });
   });
-  await client.connect();
+  await connectWithRetry(() => client.connect());
 
   // Ensure the connector role exists and has DML privileges.
   // The vitest global-setup does this too, but re-applying is idempotent.
@@ -72,6 +73,7 @@ before(async () => {
   // Seed two companies with minimal data as the owner role, before
   // switching to the connector.
   await client.query("BEGIN");
+  await client.query("RESET ROLE");
   try {
     // Company A
     await client.query(
@@ -169,15 +171,20 @@ before(async () => {
 });
 
 after(async () => {
-  // Clean up test data as owner, respecting FK order.
-  await client.query("DELETE FROM staging.flat_sales    WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.order_items   WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.orders        WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.products      WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.categories    WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.customers     WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.query("DELETE FROM public.companies     WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
-  await client.end();
+  try {
+    // Clean up test data as owner, respecting FK order.
+    await client.query("ROLLBACK").catch(() => {});
+    await client.query("RESET ROLE");
+    await client.query("DELETE FROM staging.flat_sales    WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.order_items   WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.orders        WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.products      WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.categories    WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.customers     WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+    await client.query("DELETE FROM public.companies     WHERE org_id IN ($1, $2)", [TENANT_A, TENANT_B]);
+  } finally {
+    await client.end();
+  }
 });
 
 /**

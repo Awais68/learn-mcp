@@ -1,12 +1,12 @@
 {
   "name": "learn-mcp-step-08",
-  "version": "0.1.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Step 08: tenant-scoped semantic search with pgvector on Neon Postgres.",
   "scripts": {
     "dev": "cf dev",
-    "test": "vitest run && node scripts/run-node-tests.mjs",
+    "test": "vitest run && node scripts/run-node-tests.mjs && npm run eval:retrieval",
     "test:watch": "vitest",
     "deploy": "cf deploy",
     "auth:migration": "node --experimental-strip-types scripts/generate-auth-migration.mjs > migrations/0001_better_auth.sql",
@@ -16,7 +16,9 @@
     "db:status": "node --experimental-strip-types scripts/migrate.ts status",
     "db:seed": "node --experimental-strip-types scripts/seed-my-company.ts",
     "seed:my-company": "node --experimental-strip-types scripts/seed-my-company.ts",
-    "test:scripts": "node scripts/run-node-tests.mjs"
+    "test:scripts": "node scripts/run-node-tests.mjs",
+    "eval:retrieval": "node --experimental-strip-types eval/run-eval.ts",
+    "embed": "node --experimental-strip-types scripts/embed.mjs"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",

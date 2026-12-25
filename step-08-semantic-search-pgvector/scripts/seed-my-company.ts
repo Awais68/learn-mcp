@@ -23,6 +23,8 @@ type Options = {
   envFile: string;
 };
 
+class SeedOptionsError extends Error {}
+
 function parseOptions(args: string[]): Options {
   const value = (name: string): string | undefined => {
     const index = args.indexOf(`--${name}`);
@@ -33,7 +35,7 @@ function parseOptions(args: string[]): Options {
 
   const orgId = value("org-id");
   if (orgId === undefined || orgId.trim() === "") {
-    throw new Error(
+    throw new SeedOptionsError(
       '--org-id is required. Example: npm run seed:my-company -- --org-id <id> --company-name "My Company"',
     );
   }
@@ -49,7 +51,7 @@ function parseOptions(args: string[]): Options {
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
   if (options.orgId === DEMO_ORG || options.orgId === options.fromOrgId) {
-    throw new Error("The target org id is the demo org id; choose another company.");
+    throw new SeedOptionsError("The target org id is the demo org id; choose another company.");
   }
 
   loadEnvFile(options.envFile);
@@ -165,6 +167,12 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
+  if (error instanceof SeedOptionsError) {
+    console.error(error.message);
+    return;
+  }
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "") : "";
+  console.error(`Could not seed company data${code ? ` (database error ${code})` : ""}. Check the options, database configuration, and connectivity; details were withheld to protect credentials.`);
 });

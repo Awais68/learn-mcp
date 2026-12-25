@@ -10,7 +10,7 @@ BETTER_AUTH_SECRET=replace-with-output-of-openssl-rand-base64-32
 # its issuer, redirect and discovery URLs from it, so a wrong value breaks
 # sign-in in a way that looks like a client bug.
 #   local:      http://localhost:8787
-#   deployed:   https://learn-mcp-step-07.<your-subdomain>.workers.dev
+#   deployed:   https://learn-mcp-step-08.<your-subdomain>.workers.dev
 BETTER_AUTH_URL=http://localhost:8787
 
 # The business database. Use the Neon branch for this step. In production

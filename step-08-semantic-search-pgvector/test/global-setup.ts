@@ -12,7 +12,27 @@ import { runMigrations } from "../scripts/migrate.ts";
 import { databaseName, databaseUrl, loadEnvFile } from "../scripts/env.ts";
 
 export default async function setup(): Promise<void> {
-  loadEnvFile(".dev.vars");
+  loadEnvFile(".env.test");
+
+  const rawUrl = process.env.TEST_DATABASE_URL;
+  if (rawUrl === undefined || rawUrl.trim() === "") {
+    throw new Error("TEST_DATABASE_URL is missing or empty. Set it in .env.test in the project root.");
+  }
+  if (rawUrl.includes("<")) {
+    throw new Error("TEST_DATABASE_URL contains '<'. Replace the placeholder with a valid test database URL.");
+  }
+  if (rawUrl.includes("sslrootcert=system")) {
+    throw new Error('TEST_DATABASE_URL contains "sslrootcert=system". Remove it for Node; psql accepts it, but the Node pg driver treats it as a file path.');
+  }
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    throw new Error("TEST_DATABASE_URL is not a valid URL (value hidden). Check its format in .env.test.");
+  }
+  if (!parsedUrl.hostname) {
+    throw new Error("TEST_DATABASE_URL has an empty host. Add a database host in .env.test.");
+  }
 
   const url = databaseUrl("TEST_DATABASE_URL");
   const name = databaseName(url);
@@ -30,13 +50,15 @@ export default async function setup(): Promise<void> {
     );
   }
 
-  const client = new pg.Client({ connectionString: url });
+  const client = new pg.Client({
+    connectionString: url,
+    connectionTimeoutMillis: 15_000,
+  });
   client.on("error", (error: Error & { code?: string }) => {
     console.error("Test database connection error", { code: error.code });
   });
-  await client.connect();
-
   try {
+    await client.connect();
     // Reset to the owner role in case a previous killed run left a pooled
     // connection with SET ROLE stockroom_connector still active.
     await client.query("RESET ROLE");
@@ -80,6 +102,6 @@ export default async function setup(): Promise<void> {
 
     console.log(`test database ready: ${name}`);
   } finally {
-    await client.end();
+    await client.end().catch(() => {});
   }
 }

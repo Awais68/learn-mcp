@@ -51,12 +51,12 @@ A model that answers a policy question from memory, or from the closest wrong ru
 The step 7 multi-tenant sales server, now with search by meaning:
 
 - A migration that enables pgvector and adds `policy_documents` and `policy_passages` (`org_id`, document, line, text, `embedding vector(1024)`), plus an embedding column on `products` for their descriptions, all with forced row-level security and the company in every key.
-- Sales policies for two companies (discounts, returns, credit terms, each a short list of numbered rules, with one company's discount limit lower than the other's), loaded by `npm run embed`.
+- Sales policies for two companies (discounts, returns, credit terms, each a short list of numbered rules, with one company's discount limit lower than the other's), indexed with `add_policy_document`.
 - `search_sales_policy` (read-only): returns up to three passages with document, line and similarity, or `abstained: true` with a message telling the model to say the policies don't cover it.
 - `find_products` (read-only): finds products by meaning from their descriptions ("something for keeping vaccines cold"), scoped to the company.
 - `add_policy_document` (admin only): splits a new document into one passage per rule, embeds it through the Worker's `AI` binding and stores it, replacing the previous version of that document.
-- `evals/retrieval.json`: twelve questions, six per company (five the policies answer and one they don't), each with the expected document and line or `abstain`. `npm run eval:retrieval` reports found-in-top-three and abstention, and CI fails if either drops.
-- A deterministic test embedder for unit tests and CI, so tests need no network, and the real model for the measured run.
+- `evals/retrieval.json`: the policy and product retrieval fixtures with paraphrases, out-of-scope asks, and questions targeting the other company. `npm test` runs it in CI and fails below its recall and abstention thresholds or if a foreign passage appears. CI runs both production tool handlers against the test Postgres database with a fixed synonym embedder; also check representative queries against Workers AI and Neon during your manual deployment tests, since the fixture does not measure model embeddings.
+- A deterministic test embedder for unit tests and CI, so retrieval tests need only the test database, and the real model for the measured run.
 
 ## Key concepts
 
@@ -112,25 +112,25 @@ Write a migration that enables the vector extension and creates policy_documents
 **4. Embed the documents.**
 
 ```text
-Add the AI binding to the wrangler config and an embed() helper that calls @cf/baai/bge-m3 and fails loudly unless every vector has 1,024 numbers. Add a deterministic test embedder selected by an environment variable, so unit tests and CI need no network. Write short sales policies for two companies (discounts, returns, credit terms, as numbered rules, with a lower discount limit for one company), and an npm run embed script that splits them into one passage per rule, embeds them and loads them for each company. Explain why the question and the passages must use the same model.
+Add the AI binding to the wrangler config and an embed() helper that calls @cf/baai/bge-m3 and fails loudly unless every vector has 1,024 numbers. Add a deterministic test embedder selected by an environment variable (EMBED_DED_TEST=1), so CI can test against Postgres without calling Workers AI. Write short sales policies for two companies (discounts, returns, credit terms, as numbered rules, with a lower discount limit for one company), and index them with add_policy_document. For catalog embeddings, set EMBED_ORG_ID and run npm run embed to preview the company and count. Use npm run embed -- --confirm to send that company’s product data to Workers AI. Explain why the question and the passages must use the same model.
 ```
 
 **5. Search that cites or abstains.**
 
 ```text
-Add search_sales_policy: embed the question, find the three nearest passages for the signed-in company only (inside the step 6 transaction with the company set, never from tool input), and return each with document, line and similarity. Below a threshold, return no passages, abstained: true and a message telling the model to say the policies don't cover it. Add find_products, which searches product descriptions by meaning for the company. Both read-only, with descriptions that tell the model to cite what it uses. Add a test that one company's search never returns another company's passage.
+Add the read-only `search_sales_policy` tool. Its input field is `question`; embed it, find the three nearest passages for the signed-in company only (inside the step 6 transaction with the company set, never from tool input), and return each with document, line and similarity. Below a threshold, return no passages, `abstained: true` and a message telling the model to say the policies don't cover it. Tell the model to cite the returned source for claims it uses. Add a test that one company's search never returns another company's passage.
 ```
 
 **6. Let admins add documents.**
 
 ```text
-Add an admin-only add_policy_document tool that splits a document into one passage per rule, embeds the passages through the AI binding, and replaces the previous version of that document for the company in one transaction. Set the right annotations, and return a clear error for members and for documents that are too large.
+Add an admin-only `ingest_document` tool that splits a document into passages, embeds them through the AI binding, and replaces the previous version of that document for the company in one transaction. Set the right annotations, and return a clear error for members and for documents that are too large.
 ```
 
 **7. Measure retrieval.**
 
 ```text
-Create evals/retrieval.json with twelve questions, six per company: five that the policies answer and one off-topic question, each with the expected document and line or "abstain". Add npm run eval:retrieval to report found-in-the-top-three and correct abstentions, run it with the real model, and tune the threshold. Make CI run it with the test embedder and fail if either number drops. Then try search by words beside search by meaning for three product-code questions, and add hybrid search only if the question set shows it helps.
+Create evals/retrieval.json with questions covering both companies, policy and product lookups, paraphrases, foreign-tenant targets and off-topic questions, each with the expected document and line or "abstain". Add npm run eval:retrieval to report found-in-the-top-three and correct abstentions, run it with the real model, and tune the threshold. Make CI run it with the test embedder and fail if either number drops. Then try search by words beside search by meaning for three product-code questions, and add hybrid search only if the question set shows it helps.
 ```
 
 **8. Indexes, cost, deploy and test.**
@@ -138,6 +138,20 @@ Create evals/retrieval.json with twelve questions, six per company: five that th
 ```text
 Show me with EXPLAIN whether a search uses a vector index at this size, add an HNSW index and explain when it starts to matter, and estimate the storage and Workers AI cost per thousand passages. Then deploy and give me prompts to try in Claude and ChatGPT as users of two companies: a policy question in the user's own words, a question the policies don't answer (it must abstain), a product search by meaning, and the same question asked by each company getting each company's own rule.
 ```
+
+## Running the tests
+
+The default `npm test` always runs the Vitest unit suite. Its semantic-search cases use mocked Workers AI and an injected sleep function, so they make no network calls and do not wait between retries. The four Postgres Node test files run only when `TEST_DATABASE_URL` points to a disposable database whose name ends in `_test`; the test setup drops and recreates its schemas before applying migrations.
+
+For local PostgreSQL, create a dedicated database (never point this at a development or production database):
+
+```bash
+createdb learn_mcp_step08_test
+```
+
+Copy `.env.test.example` to `.env.test` in this step folder and replace the placeholder with the URL for your disposable test database. Keep the database name ending in `_test`. The file is gitignored, and a `TEST_DATABASE_URL` already set in your shell takes precedence. Then run `npm test`; the schema reset and migrations happen automatically. The database tests run serially. Without a URL, Vitest runs its unit tests and the runner reports that the four Postgres-dependent Node test files were skipped.
+
+The semantic-search unit tests also verify the ingestion replacement contract without a database: re-ingesting uses an upsert for the document and deletes/reinserts its chunks inside one tenant transaction; tenant identity is taken from the verified caller; embedding finishes before that transaction starts, so an embedding failure cannot delete existing chunks. The Postgres suite separately verifies tenant row-level security against real database policies.
 
 ## Testing targets
 
