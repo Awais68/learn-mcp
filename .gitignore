@@ -4,7 +4,8 @@ dist/
 coverage/
 *.log
 
-# Cloudflare Wrangler local state
+# Cloudflare CLI (cf) build output and generated types, and local runtime state
+.cloudflare/
 .wrangler/
 .cloudflare/
 
@@ -22,3 +23,9 @@ coverage/
 
 # Graphify knowledge-graph output
 graphify-out/
+# Hyperdrive request with a database password (docs/cloudflare-cli-with-your-agent.md)
+hyperdrive.json
+
+# Python caches from the bootcamp skills
+__pycache__/
+*.pyc
