@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-09",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-13",
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-09-auth",
+      "database_id": "PLACEHOLDER_D1_ID_STEP_09"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS_KV",
+      "id": "PLACEHOLDER_KV_ID_STEP_09"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "PLACEHOLDER_HYPERDRIVE_ID_STEP_09",
+      "localConnectionString": "postgresql://placeholder:placeholder@localhost:5432/placeholder"
+    },
+    {
+      "binding": "ENTERPRISE_HYPERDRIVE",
+      "id": "PLACEHOLDER_ENTERPRISE_HYPERDRIVE_ID_STEP_09",
+      "localConnectionString": "postgresql://placeholder:placeholder@localhost:5432/enterprise_placeholder"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "workers_dev": true,
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL"
+    ]
+  },
+  "build": {
+    "command": "node scripts/check-widgets.mjs"
+  }
+}

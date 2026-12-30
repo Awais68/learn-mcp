@@ -1,0 +1,14 @@
+.cloudflare/
+node_modules
+.dev.vars
+.dev.vars.*
+
+
+.dev.vars.test
+!.dev.vars.example
+
+# Wrangler-generated types; regenerate with npm run typecheck.
+worker-configuration.d.ts
+
+# Local widget bundles are reproducible; build before checking the Worker.
+widgets/generated/
