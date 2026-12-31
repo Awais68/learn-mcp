@@ -11,7 +11,7 @@ const PAID = "o.status IN ('paid', 'shipped')";
 const GROUP_BY_OPTIONS = ["month", "product", "customer"] as const;
 
 export const getSalesSummaryInput = z
-  .object({
+  .strictObject({
     groupBy: z
       .enum(GROUP_BY_OPTIONS)
       .describe("How to group: 'month' for time series, 'product' for top products, 'customer' for top customers."),

@@ -57,8 +57,15 @@ describe("tenant boundary across shared and dedicated routes", () => {
       user_id: shared.userId,
       orderId: [...sharedRefs][0],
     });
-    expect(forgedFromShared.structuredContent.orders.map((row: { order_ref: string }) => row.order_ref)).toEqual([...sharedRefs]);
-    expect(forgedFromEnterprise.structuredContent.orders.map((row: { order_ref: string }) => row.order_ref)).toEqual([...enterpriseRefs]);
+    for (const forged of [forgedFromShared, forgedFromEnterprise]) {
+      expect(forged.isError).toBe(true);
+      expect(forged.structuredContent?.orders).toBeUndefined();
+      expect(JSON.stringify(forged)).toMatch(/unrecognized|invalid|unexpected/i);
+    }
+    const sharedAgain = await sharedClient.callTool("list_orders", { ...RANGE, limit: 50 });
+    const enterpriseAgain = await enterpriseClient.callTool("list_orders", { ...RANGE, limit: 50 });
+    expect(sharedAgain.structuredContent.orders.map((row: { order_ref: string }) => row.order_ref)).toEqual([...sharedRefs]);
+    expect(enterpriseAgain.structuredContent.orders.map((row: { order_ref: string }) => row.order_ref)).toEqual([...enterpriseRefs]);
 
     const noWhereDb = new RequestDatabase(env.TEST_DATABASE_URL);
     try {

@@ -13,7 +13,7 @@ import type { RequestDatabase, DatabaseRow } from "./client.ts";
 const PAID = "o.status IN ('paid', 'shipped')";
 
 export const listOrdersInput = z
-  .object({
+  .strictObject({
     from: isoDate
       .default("2025-12-01")
       .describe("First day to include (YYYY-MM-DD)."),

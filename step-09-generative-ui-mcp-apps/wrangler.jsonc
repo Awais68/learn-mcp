@@ -10,24 +10,24 @@
     {
       "binding": "AUTH_DB",
       "database_name": "learn-mcp-step-09-auth",
-      "database_id": "PLACEHOLDER_D1_ID_STEP_09"
+      "database_id": "f0dbb018-51bc-4ef6-88db-8daae0e0a2a3"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "SETTINGS_KV",
-      "id": "PLACEHOLDER_KV_ID_STEP_09"
+      "id": "35bece91cf7b4253880b3b6b6c50258c"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "PLACEHOLDER_HYPERDRIVE_ID_STEP_09",
+      "id": "4184e1a2babb4479ae81eb9fdd93e265",
       "localConnectionString": "postgresql://placeholder:placeholder@localhost:5432/placeholder"
     },
     {
       "binding": "ENTERPRISE_HYPERDRIVE",
-      "id": "PLACEHOLDER_ENTERPRISE_HYPERDRIVE_ID_STEP_09",
+      "id": "5b51bedccdb84019ab54bc3aefda98f6",
       "localConnectionString": "postgresql://placeholder:placeholder@localhost:5432/enterprise_placeholder"
     }
   ],
